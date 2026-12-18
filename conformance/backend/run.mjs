@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 
 import {
   assertHealthPayload,
@@ -10,6 +12,7 @@ import {
   runChecks,
   waitForApplication,
 } from '../shared.mjs'
+import { behaviorChecks, corsChecks, outageChecks, proxyChecks } from './behavior.mjs'
 
 const requestId = '00000000-0000-4000-8000-000000000001'
 const rateLimitHeaders = [
@@ -69,7 +72,10 @@ const responseSchemaSignalsEnvelope = (schema) => {
   )
 }
 
-export const runBackendConformance = async (baseUrlValue) => {
+export const runBackendConformance = async (
+  baseUrlValue,
+  { corsOrigin, dependencies, trustedProxy = false } = {}
+) => {
   const baseUrl = normalizeBaseUrl(baseUrlValue)
   await waitForApplication(baseUrl)
 
@@ -193,13 +199,31 @@ export const runBackendConformance = async (baseUrlValue) => {
         assertNoRateLimitHeaders(response)
       },
     ],
+    ...behaviorChecks(baseUrl),
+    ...(corsOrigin ? corsChecks(baseUrl, corsOrigin) : []),
+    ...(trustedProxy ? proxyChecks(baseUrl) : []),
+    ...(dependencies ? outageChecks(baseUrl, dependencies) : []),
   ])
 }
+
+const run = promisify(execFile)
+const container = (name) => ({
+  start: () => run('docker', ['start', name]),
+  stop: () => run('docker', ['stop', '--time', '2', name]),
+})
 
 const main = async () => {
   const baseUrl = process.env.INPUT_BASE_URL || process.argv[2]
   assert.ok(baseUrl, 'provide INPUT_BASE_URL or a base URL argument')
-  await runBackendConformance(baseUrl)
+  const { INPUT_CORS_ORIGIN, INPUT_POSTGRES_CONTAINER, INPUT_REDIS_CONTAINER, INPUT_TRUSTED_PROXY } = process.env
+  await runBackendConformance(baseUrl, {
+    corsOrigin: INPUT_CORS_ORIGIN || undefined,
+    dependencies:
+      INPUT_POSTGRES_CONTAINER && INPUT_REDIS_CONTAINER
+        ? { postgres: container(INPUT_POSTGRES_CONTAINER), redis: container(INPUT_REDIS_CONTAINER) }
+        : undefined,
+    trustedProxy: INPUT_TRUSTED_PROXY === 'true',
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

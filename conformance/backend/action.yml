@@ -5,6 +5,14 @@ inputs:
   base_url:
     description: Base URL of the running backend
     required: true
+  cors_origin:
+    description: Origin the backend allows; enables the CORS checks
+  trusted_proxy:
+    description: Set to true when the backend runs with TRUST_PROXY_HOPS=1; enables the rate-limit checks
+  postgres_container:
+    description: PostgreSQL container to stop and start; enables the outage checks with redis_container
+  redis_container:
+    description: Redis container to stop and start; enables the outage checks with postgres_container
 
 runs:
   using: node24

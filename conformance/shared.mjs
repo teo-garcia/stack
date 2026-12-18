@@ -87,8 +87,17 @@ export const waitForApplication = async (baseUrl, path = '/health/live') => {
 }
 
 export const runChecks = async (checks) => {
+  const failures = []
   for (const [name, check] of checks) {
-    await check()
-    console.log(`✓ ${name}`)
+    try {
+      await check()
+      console.log(`✓ ${name}`)
+    } catch (error) {
+      failures.push(error)
+      console.error(`✗ ${name}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  if (failures.length > 0) {
+    throw new AggregateError(failures, `${failures.length} of ${checks.length} checks failed`)
   }
 }
