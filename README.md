@@ -14,22 +14,58 @@ Maintained by [@teo-garcia](https://github.com/teo-garcia)
 
 ---
 
-## Available templates
+## Start a project
 
-| Lane    | Repository                                                           |
-| ------- | -------------------------------------------------------------------- |
-| Web     | [`next-template-fullstack`](next-template-fullstack)                 |
-| Web     | [`react-router-template-fullstack`](react-router-template-fullstack) |
-| Web     | [`tanstack-template-fullstack`](tanstack-template-fullstack)         |
-| Web     | [`astro-template-fullstack`](astro-template-fullstack)               |
-| Web     | [`angular-template-fullstack`](angular-template-fullstack)           |
-| Mobile  | [`expo-template-mobile`](expo-template-mobile)                       |
-| Backend | [`nest-template-monolith`](nest-template-monolith)                   |
-| Backend | [`fastapi-template-monolith`](fastapi-template-monolith)             |
-| Backend | [`django-template-monolith`](django-template-monolith)               |
-| Backend | [`adonis-template-monolith`](adonis-template-monolith)               |
-| Backend | [`spring-template-monolith`](spring-template-monolith)               |
-| Backend | [`gin-template-monolith`](gin-template-monolith)                     |
+1. Pick one template from the catalog.
+2. Create your repository from it:
+
+   ```bash
+   gh repo create my-app --template teo-garcia/next-template-fullstack --private --clone
+   ```
+
+3. Follow that repository's README. Each one starts from a fresh clone.
+
+Every template is independent: you do not need this repository, or any other
+template, to use one.
+
+## Catalog
+
+| Lane    | Template                                                             | Built with                   | Port   |
+| ------- | -------------------------------------------------------------------- | ---------------------------- | ------ |
+| Web     | [`next-template-fullstack`](next-template-fullstack)                 | Next.js, React               | `3000` |
+| Web     | [`react-router-template-fullstack`](react-router-template-fullstack) | React Router, React          | `3000` |
+| Web     | [`tanstack-template-fullstack`](tanstack-template-fullstack)         | TanStack Start, React        | `3000` |
+| Web     | [`astro-template-fullstack`](astro-template-fullstack)               | Astro, static output         | `3000` |
+| Web     | [`angular-template-fullstack`](angular-template-fullstack)           | Angular with SSR             | `3000` |
+| Mobile  | [`expo-template-mobile`](expo-template-mobile)                       | Expo, React Native           | `8081` |
+| Backend | [`nest-template-monolith`](nest-template-monolith)                   | NestJS, Prisma               | `3000` |
+| Backend | [`adonis-template-monolith`](adonis-template-monolith)               | AdonisJS, Lucid              | `3333` |
+| Backend | [`fastapi-template-monolith`](fastapi-template-monolith)             | FastAPI, SQLAlchemy          | `8000` |
+| Backend | [`django-template-monolith`](django-template-monolith)               | Django, Django Ninja         | `8000` |
+| Backend | [`spring-template-monolith`](spring-template-monolith)               | Spring Boot, JPA             | `3000` |
+| Backend | [`gin-template-monolith`](gin-template-monolith)                     | Gin, GORM                    | `3000` |
+
+[`laravel-go-template-monolith`](laravel-go-template-monolith) is incubating:
+it meets the backend contract, but Laravel Go is still in beta. The
+microservice templates are paused; do not start new work from them.
+
+### Combining a web app and a backend
+
+Every backend serves the same API under `/api/v1`, with the same field names,
+response envelope, error codes, and health checks, so a frontend can switch
+between them. The shared tests in [`conformance/backend`](conformance/backend)
+enforce this, including what happens when PostgreSQL or Redis is down.
+
+The Next.js template includes a typed client and forwards `/api/v1` to the
+address in `API_BASE_URL`; its README explains the setup. The other web
+templates do not have this yet. If both sides default to port `3000`, set
+`PORT` on the backend.
+
+### What is not included
+
+Templates leave out choices that depend on the product: authentication, email,
+file storage, payments, and background jobs. A live AWS deployment has not been
+proven yet either; see the [AWS baseline](#aws-distribution-baseline).
 
 ## Shared tooling
 
