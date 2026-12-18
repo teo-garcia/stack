@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { readJson, request } from '../shared.mjs'
+import { assertDocumentedTypes } from './document.mjs'
 
 const tasksPath = '/api/v1/tasks'
 const taskFields = [
@@ -49,17 +50,32 @@ const create = async (baseUrl, body) => {
 
 const taskUrl = (id) => `${tasksPath}/${id}`
 
+// One shape everywhere, so a form can show each message beside its field.
+const assertValidationError = async (response, field, label) => {
+  const body = await assertError(response, 422, label)
+  assert.equal(body.error, 'ValidationError', `${label}: a 422 must use the error name ValidationError`)
+  const entries = Object.entries(body.errors ?? {})
+  assert.ok(
+    !Array.isArray(body.errors) &&
+      entries.length > 0 &&
+      entries.every(([, messages]) => Array.isArray(messages) && messages.length > 0 && messages.every((message) => message && typeof message === 'string')),
+    `${label}: errors must map each field to its messages, got ${JSON.stringify(body.errors)}`
+  )
+  assert.deepEqual(Object.keys(body.errors), [field], `${label}: errors must name the field ${field}`)
+}
+
 const invalidTasks = {
-  'blank title': { title: '   ' },
-  'null title': { title: null },
-  'numeric title': { title: 123 },
-  'title over 255 characters': { title: 'x'.repeat(256) },
-  'null character in title': { title: 'a\u0000b' },
-  'unknown field': { title: 'a', unexpected: true },
-  'unknown status': { title: 'a', status: 'nope' },
-  'priority over 10': { title: 'a', priority: 99 },
-  'description over 2000 characters': { title: 'a', description: 'x'.repeat(2001) },
-  'array instead of object': [1],
+  'blank title': ['title', { title: '   ' }],
+  'missing title': ['title', { description: 'a' }],
+  'null title': ['title', { title: null }],
+  'numeric title': ['title', { title: 123 }],
+  'title over 255 characters': ['title', { title: 'x'.repeat(256) }],
+  'null character in title': ['title', { title: 'a\u0000b' }],
+  'unknown field': ['unexpected', { title: 'a', unexpected: true }],
+  'unknown status': ['status', { title: 'a', status: 'nope' }],
+  'priority over 10': ['priority', { title: 'a', priority: 99 }],
+  'description over 2000 characters': ['description', { title: 'a', description: 'x'.repeat(2001) }],
+  'array instead of object': ['body', [1]],
 }
 
 const invalidQueries = ['page=0', 'page=abc', 'pageSize=0', 'pageSize=100000', 'status=nope']
@@ -71,6 +87,7 @@ export const behaviorChecks = (baseUrl) => [
       const task = await create(baseUrl, { title: 'Conformance', description: 'kept', priority: 3 })
       assert.deepEqual(Object.keys(task).sort(), taskFields, 'task fields must be camelCase and complete')
       assert.equal(task.status, 'PENDING')
+      assert.equal(typeof task.id, 'string', 'a task id must be a string')
       for (const field of ['createdAt', 'updatedAt']) {
         assert.match(task[field], /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/, `${field} must be ISO-8601 with an offset`)
       }
@@ -106,7 +123,7 @@ export const behaviorChecks = (baseUrl) => [
       assert.equal(data.meta.pageSize, 1)
       assert.ok(data.meta.total >= 2, 'total must count every match')
       for (const query of invalidQueries) {
-        await assertError(await request(baseUrl, `${tasksPath}?${query}`), 422, query)
+        await assertValidationError(await request(baseUrl, `${tasksPath}?${query}`), query.split('=')[0], query)
       }
       for (const { id } of created) await send(baseUrl, 'DELETE', taskUrl(id))
     },
@@ -114,9 +131,15 @@ export const behaviorChecks = (baseUrl) => [
   [
     'invalid input',
     async () => {
-      for (const [label, body] of Object.entries(invalidTasks)) {
-        await assertError(await send(baseUrl, 'POST', tasksPath, body), 422, label)
+      for (const [label, [field, body]] of Object.entries(invalidTasks)) {
+        await assertValidationError(await send(baseUrl, 'POST', tasksPath, body), field, label)
       }
+      const { id } = await create(baseUrl, { title: 'Invalid changes' })
+      for (const [field, value] of [['title', ' '], ['title', null], ['status', 'nope'], ['unexpected', true]]) {
+        const label = `PATCH ${field} ${JSON.stringify(value)}`
+        await assertValidationError(await send(baseUrl, 'PATCH', taskUrl(id), { [field]: value }), field, label)
+      }
+      await send(baseUrl, 'DELETE', taskUrl(id))
       await assertError(await send(baseUrl, 'POST', tasksPath, '{"title":'), 400, 'malformed JSON')
       await assertError(
         await send(baseUrl, 'POST', tasksPath, 'title=a', { 'content-type': 'text/plain' }),
@@ -159,16 +182,19 @@ export const behaviorChecks = (baseUrl) => [
     'documented operations',
     async () => {
       const document = await readJson(await request(baseUrl, '/openapi.json'))
-      const item = Object.entries(document.paths).find(([path]) => /^\/api\/v1\/tasks\/\{\w+\}$/.test(path))?.[1]
+      const item = document.paths['/api/v1/tasks/{id}']
       assert.ok(document.paths[tasksPath]?.post?.responses?.['201'], 'OpenAPI must document POST tasks 201')
       assert.ok(document.paths[tasksPath]?.post?.responses?.['422'], 'OpenAPI must document POST tasks 422')
       for (const method of ['get', 'patch', 'delete']) {
         assert.ok(item?.[method]?.responses?.['404'], `OpenAPI must document ${method} task 404`)
       }
       const serialized = JSON.stringify(document)
-      assert.ok(serialized.includes('"createdAt"'), 'OpenAPI must document createdAt')
       assert.ok(!serialized.includes('"created_at"'), 'OpenAPI must use camelCase fields')
     },
+  ],
+  [
+    'documented types',
+    async () => assertDocumentedTypes(await readJson(await request(baseUrl, '/openapi.json'))),
   ],
   [
     'unmatched requests share one metric route',

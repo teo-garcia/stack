@@ -259,13 +259,14 @@ ORM startup must not mutate production schemas.
 | API           | Versioned REST routes live under `/api/v1`.                                                                                                  |
 | Success       | JSON contains `success: true`, request metadata, `data`, and optional pagination metadata.                                                   |
 | Failure       | JSON contains `success: false`, `message`, structured `error`, and request metadata.                                                         |
-| Fields        | JSON and OpenAPI use camelCase. A task has `createdAt`, `description`, `id`, `priority`, `status`, `title`, and `updatedAt`. |
+| Fields        | JSON and OpenAPI use camelCase. A task has `createdAt`, `description`, `id`, `priority`, `status`, `title`, and `updatedAt`. An `id` is an opaque string. |
+| Invalid input | A `422` has `error: "ValidationError"` and `errors`, an object that maps each rejected field or query parameter to a non-empty array of messages, such as `{"title": ["must not be blank"]}`. When the body is not an object, the key is `body`. |
 | Input         | Invalid values, wrong types, unknown fields, blank titles, titles over 255 characters, descriptions over 2000, and bad query values return `422`; broken JSON returns `400`; an absent or malformed id returns `404`. `PATCH` leaves omitted fields alone and clears a description sent as `null`. Bad input never causes a `500`. |
 | Errors        | Responses never contain SQL, driver messages, or stack traces. Details go to the logs. |
 | Unknown route | Returns an error-envelope `404`, never a framework-generated `500`.                                                                          |
 | Health        | `/health` and `/health/ready` return the same readiness report; `/health/live` has no dependency checks.                                     |
 | Health schema | `status` is `ok`, `degraded`, or `down`; shared checks are `database` and `redis`; non-`ok` readiness returns `503`.                         |
-| Documentation | OpenAPI UI is `/docs`; the document is `/openapi.json`; documented success bodies match the envelope.                                        |
+| Documentation | OpenAPI UI is `/docs`; the document is `/openapi.json`. Web templates generate their client types from it, so paths (`/api/v1/tasks/{id}`), required and nullable fields, inputs, and the `422` body are documented exactly.                                        |
 | Operations    | `/metrics`, structured logs, traces, request IDs, CORS from environment, security headers, rate limiting, and graceful shutdown are present. |
 | Rate limits   | Counted per client. `TRUST_PROXY_HOPS` (default `0`) says how many proxies append to `X-Forwarded-For`; the bundled nginx profile sets `1`. A `429` carries `Retry-After` and the `x-ratelimit-*` headers. |
 | Outages       | Without Redis, requests keep working; rate limiting is skipped or counted per process until it returns. Without PostgreSQL, requests fail within 10 seconds and readiness answers `503` within 6. The application recovers without a restart. |

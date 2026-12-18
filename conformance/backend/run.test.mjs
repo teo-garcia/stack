@@ -15,35 +15,85 @@ let server
 
 const broken = (name) => state.defects.has(name)
 
-const invalidTask = (task) =>
-  Array.isArray(task) ||
-  Object.keys(task).some((key) => !['title', 'description', 'status', 'priority'].includes(key) && !broken('unknown fields')) ||
-  ('title' in task && (typeof task.title !== 'string' || !task.title.trim() || task.title.length > 255 || task.title.includes('\u0000'))) ||
-  (task.description ?? '').length > 2000 ||
-  (task.status !== undefined && !['PENDING', 'COMPLETED'].includes(task.status)) ||
-  (task.priority ?? 0) > 10
-
-const invalidQuery = (query) => {
-  const page = Number(query.get('page') ?? 1)
-  const pageSize = Number(query.get('pageSize') ?? 20)
-  return !(page >= 1) || !(pageSize >= 1 && pageSize <= 100) || query.get('status') === 'nope'
+const statuses = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+const invalidTaskField = (task) => {
+  if (Array.isArray(task)) return 'body'
+  const unknown = Object.keys(task).find((key) => !['title', 'description', 'status', 'priority'].includes(key))
+  if (unknown && !broken('unknown fields')) return unknown
+  if ('title' in task && (typeof task.title !== 'string' || !task.title.trim() || task.title.length > 255 || task.title.includes('\u0000'))) return 'title'
+  if ((task.description ?? '').length > 2000) return 'description'
+  if (task.status !== undefined && !statuses.includes(task.status)) return 'status'
+  if ((task.priority ?? 0) > 10) return 'priority'
 }
 
-const schema = { $ref: '#/components/schemas/SuccessEnvelope' }
-const responses = (...codes) =>
-  Object.fromEntries(codes.map((code) => [code, { content: { 'application/json': { schema } } }]))
-const openapi = () => ({
-  components: { schemas: { Task: { properties: { createdAt: {} } } } },
-  openapi: '3.1.0',
-  paths: {
-    '/api/v1/tasks': { get: { responses: responses(200) }, post: { responses: responses(201, 422) } },
-    '/api/v1/tasks/{id}': {
-      delete: { responses: responses(204, 404) },
-      get: { responses: responses(200, 404) },
-      patch: { responses: responses(200, 404) },
+const invalidQueryField = (query) => {
+  const page = Number(query.get('page') ?? 1)
+  const pageSize = Number(query.get('pageSize') ?? 20)
+  if (!(page >= 1)) return 'page'
+  if (!(pageSize >= 1 && pageSize <= 100)) return 'pageSize'
+  if (query.get('status') === 'nope') return 'status'
+}
+
+// Mixes the spellings that frameworks emit: $ref, allOf, anyOf with null, and type arrays.
+const openapi = () => {
+  const string = { type: 'string' }
+  const input = {
+    description: { anyOf: [string, { type: 'null' }] },
+    priority: { type: 'integer' },
+    status: { $ref: '#/components/schemas/Status' },
+    title: string,
+  }
+  const task = { ...input, createdAt: string, description: { type: ['string', 'null'] }, id: broken('documented id') ? { type: 'integer' } : string, updatedAt: string }
+  const body = (schema) => ({ content: { 'application/json': { schema } } })
+  const success = (data) =>
+    body({ allOf: [{ $ref: '#/components/schemas/SuccessEnvelope' }, { properties: { data }, required: ['data'], type: 'object' }] })
+  const failure = body({ $ref: '#/components/schemas/ErrorEnvelope' })
+  const one = { $ref: '#/components/schemas/Task' }
+  const integer = { type: 'integer' }
+  const list = {
+    properties: {
+      data: { items: one, type: 'array' },
+      meta: { properties: { page: integer, pageSize: integer, total: integer }, required: ['page', 'pageSize', 'total'], type: 'object' },
     },
-  },
-})
+    required: ['data', 'meta'],
+    type: 'object',
+  }
+  return {
+    components: {
+      schemas: {
+        ErrorEnvelope: {
+          properties: {
+            error: string,
+            errors: { additionalProperties: { items: string, type: 'array' }, type: 'object' },
+            message: string,
+            statusCode: integer,
+            success: { type: 'boolean' },
+          },
+          required: ['success', 'statusCode', 'message', 'error'],
+          type: 'object',
+        },
+        Status: { enum: statuses, type: 'string' },
+        SuccessEnvelope: { properties: { success: { type: 'boolean' } }, required: ['success'], type: 'object' },
+        Task: { properties: task, required: broken('documented required') ? ['id'] : Object.keys(task), type: 'object' },
+      },
+    },
+    openapi: '3.1.0',
+    paths: {
+      '/api/v1/tasks': {
+        get: {
+          parameters: ['page', 'pageSize', 'status'].map((name) => ({ in: 'query', name })),
+          responses: { 200: success(list) },
+        },
+        post: { requestBody: body({ properties: input, required: ['title'], type: 'object' }), responses: { 201: success(one), 422: failure } },
+      },
+      '/api/v1/tasks/{id}': {
+        delete: { responses: { 204: {}, 404: failure } },
+        get: { responses: { 200: success(one), 404: failure } },
+        patch: { requestBody: body({ properties: input, type: 'object' }), responses: { 200: success(one), 404: failure } },
+      },
+    },
+  }
+}
 
 const readBody = async (incoming) => {
   let text = ''
@@ -104,6 +154,19 @@ const handle = async (incoming, response) => {
     'x-ratelimit-remaining': String(Math.max(0, limit - used)),
     'x-ratelimit-reset': '1',
   }
+  const invalid = (field) =>
+    send(
+      422,
+      {
+        ...details(422),
+        error: 'ValidationError',
+        errors: broken('error format') ? [{ field, message: 'is invalid' }] : { [field]: ['is invalid'] },
+        message: 'Validation failed',
+        meta: { requestId },
+        success: false,
+      },
+      rate
+    )
   const ok = (statusCode, data) =>
     send(statusCode, { ...details(statusCode), data, meta: { duration: 1, requestId, version: '1' }, success: true }, rate)
   const fail = (statusCode, message, headers = {}) =>
@@ -127,7 +190,8 @@ const handle = async (incoming, response) => {
     return fail(500, broken('leak') ? 'connect ECONNREFUSED 127.0.0.1:5432' : 'Internal server error')
   }
   if (collection && method === 'GET') {
-    if (invalidQuery(url.searchParams)) return fail(422, 'Validation failed')
+    const field = invalidQueryField(url.searchParams)
+    if (field) return invalid(field)
     const all = [...state.tasks.values()]
     const pageSize = Number(url.searchParams.get('pageSize') ?? 20)
     return ok(200, { data: all.slice(0, pageSize), meta: { page: 1, pageSize, total: all.length } })
@@ -146,13 +210,14 @@ const handle = async (incoming, response) => {
   } catch {
     return fail(400, 'Malformed JSON')
   }
-  if (invalidTask(input) || (collection && !('title' in input))) return fail(422, 'Validation failed')
+  const field = invalidTaskField(input) ?? (collection && !('title' in input) ? 'title' : undefined)
+  if (field) return invalid(field)
   if (id) {
     const changes = broken('null clears') && input.description === null ? {} : input
     state.tasks.set(id, { ...state.tasks.get(id), ...changes })
     return ok(200, state.tasks.get(id))
   }
-  const created = { description: null, id: randomUUID(), priority: 0, status: 'PENDING', updatedAt: common.timestamp, ...input }
+  const created = { description: null, id: broken('numeric id') ? state.tasks.size + 1 : randomUUID(), priority: 0, status: 'PENDING', updatedAt: common.timestamp, ...input }
   created[broken('field names') ? 'created_at' : 'createdAt'] = common.timestamp
   state.tasks.set(created.id, created)
   return ok(201, created)
@@ -194,10 +259,14 @@ after(async () => {
 test('accepts a backend that implements the shared contract', runSuite)
 
 for (const [defect, message] of Object.entries({
+  'documented id': /id must be a string/,
+  'documented required': /as required/,
+  'error format': /map each field/,
   'field names': /camelCase/,
   leak: /internal details/,
   metrics: /unmatched/,
   'null clears': /read back as null/,
+  'numeric id': /id must be a string/,
   proxy: /must not reset the limit/,
   'redis outage': /without Redis/,
   'request IDs': /must be replaced/,
