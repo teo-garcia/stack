@@ -226,7 +226,8 @@ export const proxyChecks = (baseUrl) => [
       const limit = Number((await from(blockedClient)).headers.get('x-ratelimit-limit'))
       assert.ok(limit > 0 && limit <= 1000, 'run conformance with a THROTTLE_LIMIT of at most 1000')
       let blocked
-      for (let count = 0; count <= limit && blocked?.status !== 429; count += 1) blocked = await from(blockedClient)
+      // A fixed window may roll over once part-way, so allow two windows' worth of requests.
+      for (let count = 0; count <= 2 * limit && blocked?.status !== 429; count += 1) blocked = await from(blockedClient)
       const retryAfter = Number(blocked.headers.get('retry-after') ?? Number.NaN)
       assert.equal(blocked.headers.get('x-ratelimit-remaining'), '0', '429 must keep the rate-limit headers')
       await assertError(blocked, 429, 'exhausted limit')
