@@ -88,7 +88,7 @@
     },
     {
       "description": "Review Python interpreter minor upgrades as runtime migrations",
-      "matchPackageNames": ["python"],
+      "matchPackageNames": ["python", "actions/python-versions"],
       "matchUpdateTypes": ["minor", "major"],
       "groupName": "Python runtime",
       "dependencyDashboardApproval": true
