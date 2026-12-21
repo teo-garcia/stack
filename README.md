@@ -25,6 +25,14 @@ Maintained by [@teo-garcia](https://github.com/teo-garcia)
 
 3. Follow that repository's README. Each one starts from a fresh clone.
 
+`--template` copies the latest `main`. Every template in the table below also has
+tagged releases: note the version you started from, and use the release's source
+archive when you need exactly that version. All except Astro and Expo publish a
+`linux/amd64` container image at `ghcr.io/teo-garcia/<template>`.
+
+Each template has an `AGENTS.md` with the conventions and pitfalls a coding agent
+cannot learn from the code itself.
+
 Every template is independent: you do not need this repository, or any other
 template, to use one.
 
@@ -51,15 +59,28 @@ microservice templates are paused; do not start new work from them.
 
 ### Combining a web app and a backend
 
-Every backend serves the same API under `/api/v1`, with the same field names,
-response envelope, error codes, and health checks, so a frontend can switch
-between them. The shared tests in [`conformance/backend`](conformance/backend)
-enforce this, including what happens when PostgreSQL or Redis is down.
+Run any server-rendered web template with any backend from this repository:
 
-The Next.js template includes a typed client and forwards `/api/v1` to the
-address in `API_BASE_URL`; its README explains the setup. The other web
-templates do not have this yet. If both sides default to port `3000`, set
-`PORT` on the backend.
+```bash
+git submodule update --init next-template-fullstack nest-template-monolith
+node scripts/dev.mjs next nest
+```
+
+It starts the backend's PostgreSQL and Redis in Docker, applies the migrations,
+runs the backend on port `3001` and the web app on `3000`, and stops everything it
+started on Ctrl-C. It lists anything missing, such as uninstalled dependencies,
+before it starts. `node scripts/dev.mjs --help` shows the choices.
+
+This works because every backend serves the same API under `/api/v1`: the same
+fields, string ids, response envelope, and error codes, and one format for
+validation errors. The shared tests in [`conformance/backend`](conformance/backend)
+enforce this, including the types in each API document and what happens when
+PostgreSQL or Redis is down.
+
+The Next.js, React Router, TanStack, and Angular templates forward `/api/v1` to the
+address in `API_BASE_URL` and include a typed client. `pnpm api:types` generates its
+types from the backend's API document, so a changed backend shows up as a type
+error. Astro is static and has no server to forward requests.
 
 ### What is not included
 

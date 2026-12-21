@@ -48,6 +48,9 @@ jobs:
       - name: Test backend conformance runner
         run: node --test conformance/backend/run.test.mjs
 
+      - name: Test the run-together command
+        run: node --test scripts/dev.test.mjs
+
       - name: Test mobile conformance runner
         run: node --test conformance/mobile/run.test.mjs
 
