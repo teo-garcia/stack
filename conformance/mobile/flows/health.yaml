@@ -2,6 +2,10 @@
 # expose its health state as accessible text on the element whose test
 # identifier is `health-status` without any interaction.
 appId: ${APP_ID}
+# Clearing the data of a running app makes Android kill the package again one
+# second later, which can hit the next launch. Close it well before that.
+onFlowComplete:
+  - stopApp
 ---
 - launchApp:
     clearState: true
