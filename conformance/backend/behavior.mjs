@@ -4,7 +4,7 @@ import { readJson, request } from '../shared.mjs'
 import { assertDocumentedTypes } from './document.mjs'
 
 const tasksPath = '/api/v1/tasks'
-const taskFields = [
+export const taskFields = [
   'createdAt',
   'description',
   'id',
@@ -51,7 +51,7 @@ const create = async (baseUrl, body) => {
 const taskUrl = (id) => `${tasksPath}/${id}`
 
 // One shape everywhere, so a form can show each message beside its field.
-const assertValidationError = async (response, field, label) => {
+export const assertValidationError = async (response, field, label) => {
   const body = await assertError(response, 422, label)
   assert.equal(body.error, 'ValidationError', `${label}: a 422 must use the error name ValidationError`)
   const entries = Object.entries(body.errors ?? {})

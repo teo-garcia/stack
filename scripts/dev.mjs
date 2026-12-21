@@ -39,6 +39,8 @@ export const WEBS = {
   tanstack: { dir: 'tanstack-template-fullstack' },
   angular: { dir: 'angular-template-fullstack' },
 }
+// Printed once both servers answer; pair-check.mjs waits for it.
+export const READY_LINE = `  web  http://localhost:${WEB_PORT}`
 const backendDir = (name) => `${name}-template-monolith`
 const PROBES = { docker: ['--version'], make: ['--version'], uv: ['--version'], go: ['version'], java: ['-version'], pnpm: ['--version'] }
 
@@ -326,7 +328,7 @@ export async function main(argv) {
   const webUrl = `http://localhost:${WEB_PORT}`
   const err = await waitHttp(`${apiUrl}/health/ready`, procs, 240000) ?? await waitHttp(`${webUrl}/api/health`, procs, 240000)
   if (err && !stopping) { console.error(err); exitCode = 1; await stopAll('startup failed') }
-  if (!stopping) console.log(`\n  web  ${webUrl}\n  api  ${apiUrl}\n  docs ${apiUrl}/docs\n\n  Ctrl-C stops both and the databases (data is kept).\n`)
+  if (!stopping) console.log(`\n${READY_LINE}\n  api  ${apiUrl}\n  docs ${apiUrl}/docs\n\n  Ctrl-C stops both and the databases (data is kept).\n`)
 
   await finished
   return exitCode
