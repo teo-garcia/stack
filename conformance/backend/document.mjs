@@ -18,8 +18,12 @@ export const resolveSchema = (document, schema, label) => {
       ...Object.fromEntries(Object.entries(part).filter(([, value]) => value !== undefined)),
       nullable: merged.nullable || part.nullable,
       properties: { ...merged.properties, ...part.properties },
-      required: [...(merged.required ?? []), ...(part.required ?? [])],
-    }))
+      // Type generators read each part alone: every part that describes a field
+      // must also require it, or the generated type is optional.
+      required: Object.keys({ ...merged.properties, ...part.properties }).filter((name) =>
+        parts.every((other) => !other.properties?.[name] || other.required?.includes(name))
+      ),
+    }), {})
   }
   const options = schema.anyOf ?? schema.oneOf
   if (options) {
@@ -90,10 +94,15 @@ export const assertDocumentedTypes = (document) => {
   assertTask(resolve(rows.items, 'task list item'), 'task list item')
   const meta = property(list, 'meta', 'task list')
   requires(meta, ['page', 'pageSize', 'total'], 'task list meta')
-  const query = (operation('/api/v1/tasks', 'get').parameters ?? []).map((parameter) =>
-    parameter.$ref ? resolve(parameter, 'task list query').name : parameter.name
-  )
-  for (const name of ['page', 'pageSize', 'status']) assert.ok(query.includes(name), `OpenAPI must document the ${name} query`)
+  const query = (operation('/api/v1/tasks', 'get').parameters ?? [])
+    .map((parameter) => resolve(parameter, 'task list query'))
+    .filter((parameter) => parameter.in === 'query')
+  for (const parameter of query) assert.ok(!parameter.required, `OpenAPI must mark the ${parameter.name} query as optional`)
+  const filter = (name) => resolve(query.find((parameter) => parameter.name === name)?.schema, `the ${name} query`)
+  for (const name of ['page', 'pageSize']) {
+    assert.match(filter(name).type ?? '', /^(integer|number)$/, `OpenAPI ${name} query must be a number`)
+  }
+  assert.deepEqual([...(filter('status').enum ?? [])].sort(), statuses, 'OpenAPI must list every status in the status query')
 
   assertTask(success('/api/v1/tasks', 'post', '201'), 'created task')
   assertTask(success(taskPath, 'get', '200'), 'task')

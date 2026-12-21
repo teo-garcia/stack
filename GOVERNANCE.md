@@ -266,7 +266,7 @@ ORM startup must not mutate production schemas.
 | Unknown route | Returns an error-envelope `404`, never a framework-generated `500`.                                                                          |
 | Health        | `/health` and `/health/ready` return the same readiness report; `/health/live` has no dependency checks.                                     |
 | Health schema | `status` is `ok`, `degraded`, or `down`; shared checks are `database` and `redis`; non-`ok` readiness returns `503`.                         |
-| Documentation | OpenAPI UI is `/docs`; the document is `/openapi.json`. Web templates generate their client types from it, so paths (`/api/v1/tasks/{id}`), required and nullable fields, inputs, and the `422` body are documented exactly.                                        |
+| Documentation | OpenAPI UI is `/docs`; the document is `/openapi.json`. Web templates generate their client types from it, so paths (`/api/v1/tasks/{id}`), query parameters, required and nullable fields, inputs, and the `422` body are documented exactly.                                        |
 | Operations    | `/metrics`, structured logs, traces, request IDs, CORS from environment, security headers, rate limiting, and graceful shutdown are present. |
 | Rate limits   | Counted per client. `TRUST_PROXY_HOPS` (default `0`) says how many proxies append to `X-Forwarded-For`; the bundled nginx profile sets `1`. A `429` carries `Retry-After` and the `x-ratelimit-*` headers. |
 | Outages       | Without Redis, requests keep working; rate limiting is skipped or counted per process until it returns. Without PostgreSQL, requests fail within 10 seconds and readiness answers `503` within 6. The application recovers without a restart. |

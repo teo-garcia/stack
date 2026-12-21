@@ -46,7 +46,7 @@ const openapi = () => {
   const task = { ...input, createdAt: string, description: { type: ['string', 'null'] }, id: broken('documented id') ? { type: 'integer' } : string, updatedAt: string }
   const body = (schema) => ({ content: { 'application/json': { schema } } })
   const success = (data) =>
-    body({ allOf: [{ $ref: '#/components/schemas/SuccessEnvelope' }, { properties: { data }, required: ['data'], type: 'object' }] })
+    body({ allOf: [{ $ref: '#/components/schemas/SuccessEnvelope' }, { properties: { data }, required: broken('documented data') ? [] : ['data'], type: 'object' }] })
   const failure = body({ $ref: '#/components/schemas/ErrorEnvelope' })
   const one = { $ref: '#/components/schemas/Task' }
   const integer = { type: 'integer' }
@@ -73,7 +73,7 @@ const openapi = () => {
           type: 'object',
         },
         Status: { enum: statuses, type: 'string' },
-        SuccessEnvelope: { properties: { success: { type: 'boolean' } }, required: ['success'], type: 'object' },
+        SuccessEnvelope: { properties: { data: {}, success: { type: 'boolean' } }, required: ['success', 'data'], type: 'object' },
         Task: { properties: task, required: broken('documented required') ? ['id'] : Object.keys(task), type: 'object' },
       },
     },
@@ -81,7 +81,11 @@ const openapi = () => {
     paths: {
       '/api/v1/tasks': {
         get: {
-          parameters: ['page', 'pageSize', 'status'].map((name) => ({ in: 'query', name })),
+          parameters: [
+            { in: 'query', name: 'page', schema: integer },
+            { in: 'query', name: 'pageSize', schema: integer },
+            { in: 'query', name: 'status', required: broken('documented query'), schema: { $ref: '#/components/schemas/Status' } },
+          ],
           responses: { 200: success(list) },
         },
         post: { requestBody: body({ properties: input, required: ['title'], type: 'object' }), responses: { 201: success(one), 422: failure } },
@@ -259,7 +263,9 @@ after(async () => {
 test('accepts a backend that implements the shared contract', runSuite)
 
 for (const [defect, message] of Object.entries({
+  'documented data': /data as required/,
   'documented id': /id must be a string/,
+  'documented query': /status query as optional/,
   'documented required': /as required/,
   'error format': /map each field/,
   'field names': /camelCase/,
