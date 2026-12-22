@@ -82,6 +82,8 @@ assert.doesNotMatch(
   'gin-template-monolith CI must read the linter version from its Makefile instead of overriding it'
 )
 
+const reuseCache = process.argv[2] === '--reuse-cache'
+assert.equal(process.argv.length, reuseCache ? 3 : 2, 'Usage: go.mjs [--reuse-cache]')
 const tempRoot = mkdtempSync(path.join(tmpdir(), 'templates-go-consumer-'))
 
 try {
@@ -92,16 +94,21 @@ try {
     run('go', ['mod', 'edit', `-replace=${module}=${source}`], consumer)
   }
 
-  run('go', ['mod', 'tidy'], consumer)
-  run('make', ['check'], consumer, {
-    env: {
-      ...process.env,
-      GOCACHE: path.join(tempRoot, 'go-build-cache'),
-      GOLANGCI_LINT_CACHE: path.join(tempRoot, 'golangci-lint-cache'),
-    },
-  })
-
-  console.log('Go shared packages passed in gin-template-monolith')
+  // setup-go restores the build cache. Keep only analysis data alongside it.
+  // The checkout, tools, generated config and coverage reports are always fresh.
+  const buildCache = reuseCache
+    ? run('go', ['env', 'GOCACHE'], consumer, { stdio: ['ignore', 'pipe', 'inherit'] })
+        .toString('utf8')
+        .trim()
+    : path.join(tempRoot, 'go-build-cache')
+  assert.ok(path.isAbsolute(buildCache), 'Go needs an absolute build cache path')
+  const env = {
+    ...process.env,
+    GOCACHE: buildCache,
+    GOLANGCI_LINT_CACHE: path.join(buildCache, 'golangci-lint'),
+  }
+  run('go', ['mod', 'tidy'], consumer, { env })
+  run('make', ['check'], consumer, { env })
 } finally {
   rmSync(tempRoot, { force: true, recursive: true })
 }

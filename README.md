@@ -123,6 +123,12 @@ replacements. Package release workflows separately verify packed contents and
 require a `v<package version>` tag. Go modules require a Go-compatible `v0.x.y`
 or `v1.x.y` tag.
 
+Run `node conformance/shared-packages/go.mjs` to check the pinned Go modules
+with fresh build and lint caches. Add `--reuse-cache` to reproduce CI's use of
+the Go build cache and a dedicated lint directory inside it. Both modes use a
+new tracked copy of Gin, regenerate the lint configuration and run the full
+`make check`. They share the Go module download cache.
+
 ### Reusable delivery automation
 
 The portfolio owns reusable GitHub Actions workflows for behavior that should

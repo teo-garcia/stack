@@ -147,10 +147,22 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: gin-template-monolith/go.mod
-          cache-dependency-path: gin-template-monolith/go.sum
+          # Keep the toolchain and linter cache distinct from the Gin pair.
+          cache-dependency-path: |
+            conformance/shared-packages/go.mjs
+            gin-template-monolith/go.mod
+            gin-template-monolith/go.sum
+            gin-template-monolith/Makefile
+            gin-template-monolith/golangci.overrides.yml
+            golangci-config-shared/**/*.go
+            golangci-config-shared/go.*
+            golangci-config-shared/golangci.yml
+            gotest-config-shared/**/*.go
+            gotest-config-shared/go.*
+            gotest-config-shared/gotest.yml
 
       - name: Check Go modules in Gin
-        run: node conformance/shared-packages/go.mjs
+        run: node conformance/shared-packages/go.mjs --reuse-cache
 
   # Every web forwards /api/v1 with its own server code, and every backend speaks the same
   # contract, so each appears at least once. Each web meets a backend in another language.
