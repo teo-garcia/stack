@@ -35,7 +35,7 @@ jobs:
       - name: Checkout application delivery templates
         run: >-
           git -c 'url.https://github.com/.insteadOf=git@github.com:'
-          submodule update --init nest-template-monolith
+          submodule update --init --jobs 4 nest-template-monolith
           adonis-template-monolith fastapi-template-monolith
           django-template-monolith spring-template-monolith
           gin-template-monolith next-template-fullstack
@@ -52,7 +52,7 @@ jobs:
         run: node --test scripts/dev.test.mjs
 
       - name: Test the pair check
-        run: node --test scripts/pair-check.test.mjs
+        run: node --test scripts/pair-check.test.mjs scripts/pair-matrix.test.mjs
 
       - name: Test mobile conformance runner
         run: node --test conformance/mobile/run.test.mjs
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init eslint-config-shared prettier-config-shared tsconfig-shared vitest-config-shared next-template-fullstack
+        run: git submodule update --init --jobs 4 eslint-config-shared prettier-config-shared tsconfig-shared vitest-config-shared next-template-fullstack
 
       - uses: pnpm/action-setup@v6
         with:
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init ruff-config-shared mypy-config-shared pytest-config-shared fastapi-template-monolith
+        run: git submodule update --init --jobs 4 ruff-config-shared mypy-config-shared pytest-config-shared fastapi-template-monolith
 
       - uses: astral-sh/setup-uv@v8.3.2
         with:
@@ -138,7 +138,7 @@ jobs:
           git config --global url."https://github.com/".insteadOf "git@github.com:"
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init golangci-config-shared gotest-config-shared gin-template-monolith
+        run: git submodule update --init --jobs 4 golangci-config-shared gotest-config-shared gin-template-monolith
 
       - uses: actions/setup-node@v6
         with:
@@ -190,7 +190,7 @@ jobs:
       - name: Checkout the pair
         run: >-
           git -c 'url.https://github.com/.insteadOf=git@github.com:'
-          submodule update --init "$WEB_DIR" "$API_DIR"
+          submodule update --init --jobs 4 "$WEB_DIR" "$API_DIR"
 
       - uses: pnpm/action-setup@v6
         with:
@@ -249,9 +249,11 @@ jobs:
     needs: web-backend-pair
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
+
       - name: Require every pair to pass
         env:
           RESULT: ${{ needs.web-backend-pair.result }}
         run: |
-          echo "pairs: $RESULT"
-          test "$RESULT" = success
+          yq -o=json '.jobs.web-backend-pair.strategy.matrix' .github/workflows/ci.yml |
+            node scripts/pair-matrix.mjs

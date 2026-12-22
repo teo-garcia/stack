@@ -92,15 +92,13 @@ try {
   writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`)
   run('pnpm', ['install', '--no-frozen-lockfile'], consumer)
   if (process.env.CI) {
-    run(
-      'pnpm',
-      ['exec', 'playwright', 'install', '--with-deps', 'chromium'],
-      consumer
-    )
+    // The hosted Linux image has the runtime libraries. The shared Vitest
+    // project launches only Chromium's headless shell, with no browser channel.
+    const install = ['exec', 'playwright', 'install', '--only-shell']
+    if (!process.env.GITHUB_ACTIONS) install.push('--with-deps')
+    run('pnpm', [...install, 'chromium'], consumer)
   }
   run('pnpm', ['check'], consumer)
-
-  console.log('Node shared packages passed in next-template-fullstack')
 } finally {
   rmSync(tempRoot, { force: true, recursive: true })
 }
