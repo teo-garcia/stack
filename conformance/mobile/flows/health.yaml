@@ -1,9 +1,14 @@
-# Run by conformance/mobile/run.mjs once per health scenario. The app must
-# expose its health state as accessible text on the element whose test
-# identifier is `health-status` without any interaction.
+# Each flow uses its own stub and a clean application launch.
 appId: ${APP_ID}
-# Clearing the data of a running app makes Android kill the package again one
-# second later, which can hit the next launch. Close it well before that.
+env:
+  CONTROL: '__CONTROL__'
+  STATE: '__STATE__'
+onFlowStart:
+  - runScript:
+      file: report.js
+      env:
+        PHASE: start
+# Clearing a running app can cause Android to kill its next launch.
 onFlowComplete:
   - stopApp
 ---
@@ -15,3 +20,7 @@ onFlowComplete:
       id: health-status
       text: '.*\b${STATE}\b.*'
     timeout: 30000
+- runScript:
+    file: report.js
+    env:
+      PHASE: pass
