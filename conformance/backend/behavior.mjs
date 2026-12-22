@@ -62,6 +62,7 @@ export const assertValidationError = async (response, field, label) => {
     `${label}: errors must map each field to its messages, got ${JSON.stringify(body.errors)}`
   )
   assert.deepEqual(Object.keys(body.errors), [field], `${label}: errors must name the field ${field}`)
+  return body
 }
 
 const invalidTasks = {

@@ -19,14 +19,21 @@ const STOP_TIMEOUT = 90_000
 const REQUEST_TIMEOUT = 60_000 // a dev server compiles the route on its first request
 
 // Redirects are refused: the web app must forward the request, not send the client elsewhere.
-const send = (baseUrl, path, body) =>
+const send = (baseUrl, path, body, headers = {}) =>
   request(baseUrl, path, {
     redirect: 'manual',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT),
     ...(body === undefined
       ? {}
-      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      : { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }),
   })
+
+function assertCorrelation(response, body, label, suppliedId) {
+  const id = response.headers.get('x-request-id')
+  assert.match(id ?? '', /^[A-Za-z0-9._-]{1,128}$/, `${label}: missing or invalid request ID`)
+  if (suppliedId) assert.equal(id, suppliedId, `${label}: must preserve the caller request ID`)
+  assert.equal(body.meta?.requestId, id, `${label}: meta.requestId must match the response header`)
+}
 
 async function readData(response, status, label) {
   const text = await response.text()
@@ -38,6 +45,7 @@ async function readData(response, status, label) {
     assert.fail(`${label}: the body must be JSON, got ${text.slice(0, 300)}`)
   }
   assert.equal(body?.success, true, `${label}: must use the success envelope`)
+  assertCorrelation(response, body, label)
   return body.data
 }
 
@@ -73,7 +81,10 @@ export function pairChecks(webUrl, apiUrl) {
       assertTask(await readData(await send(apiUrl, `${TASKS}/${id}`), 200, 'backend read'), input, 'backend read')
     }],
     ['validation error through the web app', async () => {
-      await assertValidationError(await send(webUrl, TASKS, { title: '   ' }), 'title', 'blank title')
+      const id = randomUUID()
+      const response = await send(webUrl, TASKS, { title: '   ' }, { 'x-request-id': id })
+      const body = await assertValidationError(response, 'title', 'blank title')
+      assertCorrelation(response, body, 'blank title', id)
     }],
   ]
 }

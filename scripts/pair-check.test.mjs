@@ -30,8 +30,9 @@ async function results(overrides = {}) {
     const [status, body, headers] = req.method === 'POST'
       ? (input.title.trim() ? routes.create(input) : routes.invalid())
       : req.url === '/api/v1/tasks' ? routes.list() : routes.read(req.url.split('/').pop())
-    res.writeHead(status, { 'content-type': 'application/json', ...headers })
-    res.end(typeof body === 'string' ? body : JSON.stringify(body))
+    const requestId = req.headers['x-request-id'] ?? 'generated-id'
+    res.writeHead(status, { 'content-type': 'application/json', 'x-request-id': requestId, ...headers })
+    res.end(typeof body === 'string' ? body : JSON.stringify({ meta: { requestId }, ...body }))
   })
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
   const url = `http://127.0.0.1:${server.address().port}`
@@ -50,6 +51,18 @@ const INVALID = 'validation error through the web app'
 
 test('a working pair passes every check', async () => {
   assert.deepEqual(await results(), {})
+})
+
+test('a proxy replacing the caller ID in both the header and envelope fails', async () => {
+  const failed = await results({
+    invalid: () => [422, { ...invalid, meta: { requestId: 'replaced' } }, { 'x-request-id': 'replaced' }],
+  })
+  assert.match(failed[INVALID], /caller request ID/)
+})
+
+test('a generated header without a matching envelope request ID fails', async () => {
+  const failed = await results({ create: () => [201, { success: true, meta: {} }] })
+  assert.match(failed[CREATE], /meta.requestId/)
 })
 
 test('a wrong 422 shape fails only the validation check', async () => {
