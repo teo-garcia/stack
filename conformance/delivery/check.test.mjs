@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import {
   assertIgnoresAccepted,
+  assertApplicationInventory,
   assertImmutableActions,
   assertPilotConsumer,
   assertReadOnlyContainerWorkflow,
@@ -12,6 +13,31 @@ import {
   assertSecurityConsumer,
   assertSecurityWorkflow,
 } from "./check.mjs";
+
+test("delivery covers each Active application exactly once", () => {
+  const governance = [
+    "### Active repositories",
+    "| Web | `next-template-fullstack`, `angular-template-fullstack` |",
+    "| Mobile | `expo-template-mobile` |",
+    "| Backend monolith | `gin-template-monolith` |",
+    "| Platform | `observability-template-stack` |",
+    "### Microservice pause",
+    "| Web | `paused-template-fullstack` |",
+  ].join("\n");
+  const apps = [
+    "next-template-fullstack",
+    "expo-template-mobile",
+    "gin-template-monolith",
+    "angular-template-fullstack",
+  ].map((directory) => ({ directory }));
+  assertApplicationInventory(governance, apps);
+  for (const invalid of [apps.slice(0, -1), [...apps, apps[0]]]) {
+    assert.throws(
+      () => assertApplicationInventory(governance, invalid),
+      /Delivery consumers must match/,
+    );
+  }
+});
 
 test("rejects advisory-only defaults even when ignore-unfixed defaults true", () => {
   const source = readFileSync(
@@ -238,6 +264,20 @@ test("rejects a mutable pilot workflow reference", () => {
         dockerSource: pilotFixture.dockerSource.replace(/[0-9a-f]{40}/, "main"),
       }),
     /full commit SHA/,
+  );
+});
+
+test("rejects a pinned workflow that does not verify the container", () => {
+  assert.throws(
+    () =>
+      assertPilotConsumer({
+        ...pilotFixture,
+        dockerSource: pilotFixture.dockerSource.replace(
+          "reusable-container-verification.yml",
+          "reusable-security.yml",
+        ),
+      }),
+    /Docker workflow must pin reusable-container-verification/,
   );
 });
 

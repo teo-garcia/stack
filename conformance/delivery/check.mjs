@@ -295,6 +295,32 @@ assertReadOnlyContainerWorkflow(containerSource);
 assertSecurityWorkflow(securitySource);
 assertReleaseWorkflow(releaseSource);
 
+export const assertApplicationInventory = (governance, applications) => {
+  const active = governance
+    .split(/^### /m)
+    .find((section) => /^Active repositories\s*$/m.test(section));
+  assert.ok(active, "Missing Active repositories in GOVERNANCE.md");
+  const rows = active.split("\n").map((line) => line.split("|"));
+  const expected = [];
+  for (const lane of ["Web", "Mobile", "Backend monolith"]) {
+    const row = rows.find((cells) => cells[1]?.trim() === lane);
+    assert.ok(row?.[2], `Missing Active ${lane} lane in GOVERNANCE.md`);
+    for (const entry of row[2].split(",")) {
+      assert.match(
+        entry.trim(),
+        /^`[a-z0-9-]+`$/,
+        `Invalid ${lane} repository: ${entry}`,
+      );
+      expected.push(entry.trim().slice(1, -1));
+    }
+  }
+  assert.deepEqual(
+    applications.map(({ directory }) => directory).sort(),
+    expected.sort(),
+    "Delivery consumers must match Active applications in GOVERNANCE.md",
+  );
+};
+
 const consumers = [
   {
     directory: "nest-template-monolith",
@@ -336,6 +362,7 @@ const consumers = [
     ["next-template-fullstack", "Next"],
     ["react-router-template-fullstack", "React Router"],
     ["tanstack-template-fullstack", "TanStack"],
+    ["angular-template-fullstack", "Angular"],
   ].map(([directory, name]) => ({
     directory,
     name,
@@ -352,6 +379,8 @@ const consumers = [
     requiredLocalAudit: /pnpm audit --audit-level=high/,
   })),
 ];
+
+assertApplicationInventory(governanceSource, consumers);
 
 for (const consumer of consumers) {
   const consumerRoot = `${root}/${consumer.directory}`;

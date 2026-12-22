@@ -40,7 +40,7 @@ jobs:
           django-template-monolith spring-template-monolith
           gin-template-monolith next-template-fullstack
           react-router-template-fullstack tanstack-template-fullstack
-          astro-template-fullstack expo-template-mobile
+          angular-template-fullstack astro-template-fullstack expo-template-mobile
 
       - name: Check reusable delivery workflows
         run: node --test conformance/delivery/check.test.mjs && node conformance/delivery/check.mjs
