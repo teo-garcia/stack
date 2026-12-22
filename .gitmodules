@@ -87,13 +87,13 @@
 	url = https://github.com/teo-garcia/spring-template-microservice.git
 [submodule "golangci-config-shared"]
 	path = golangci-config-shared
-	url = git@github.com:teo-garcia/golangci-config-shared.git
+	url = https://github.com/teo-garcia/golangci-config-shared.git
 [submodule "gotest-config-shared"]
 	path = gotest-config-shared
-	url = git@github.com:teo-garcia/gotest-config-shared.git
+	url = https://github.com/teo-garcia/gotest-config-shared.git
 [submodule "gin-template-monolith"]
 	path = gin-template-monolith
-	url = git@github.com:teo-garcia/gin-template-monolith.git
+	url = https://github.com/teo-garcia/gin-template-monolith.git
 [submodule "laravel-go-template-monolith"]
 	path = laravel-go-template-monolith
-	url = git@github.com:teo-garcia/laravel-go-template-monolith.git
+	url = https://github.com/teo-garcia/laravel-go-template-monolith.git

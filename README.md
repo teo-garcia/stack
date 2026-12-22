@@ -201,7 +201,7 @@ in [`GOVERNANCE.md`](GOVERNANCE.md).
 ## Quick Start
 
 ```bash
-git clone --recurse-submodules https://github.com/teo-garcia/templates.git
+git clone --recurse-submodules --jobs 4 https://github.com/teo-garcia/templates.git
 cd templates
 git submodule status
 ```
@@ -209,7 +209,7 @@ git submodule status
 If the repository was cloned without submodules:
 
 ```bash
-git submodule update --init --recursive
+git submodule update --init --recursive --jobs 4
 ```
 
 Each directory is an independent repository. Before making changes inside one,

@@ -34,8 +34,7 @@ jobs:
 
       - name: Checkout application delivery templates
         run: >-
-          git -c 'url.https://github.com/.insteadOf=git@github.com:'
-          submodule update --init --jobs 4 nest-template-monolith
+          git submodule update --init --jobs 4 nest-template-monolith
           adonis-template-monolith fastapi-template-monolith
           django-template-monolith spring-template-monolith
           gin-template-monolith next-template-fullstack
@@ -133,10 +132,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Use HTTPS for Go submodules
-        run: >-
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-
       - name: Checkout shared packages and consumer
         run: git submodule update --init --jobs 4 golangci-config-shared gotest-config-shared gin-template-monolith
 
@@ -189,8 +184,7 @@ jobs:
 
       - name: Checkout the pair
         run: >-
-          git -c 'url.https://github.com/.insteadOf=git@github.com:'
-          submodule update --init --jobs 4 "$WEB_DIR" "$API_DIR"
+          git submodule update --init --jobs 4 "$WEB_DIR" "$API_DIR"
 
       - uses: pnpm/action-setup@v6
         with:
