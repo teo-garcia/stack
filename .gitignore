@@ -4,3 +4,8 @@
 .pnpm-store/
 **/.pnpm-store/
 **/.consumer-smoke/
+
+# Local, independent checkouts (including historical directories).
+/*-template-*/
+/*config-shared/
+/archived/

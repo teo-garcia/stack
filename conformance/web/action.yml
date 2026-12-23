@@ -1,9 +1,9 @@
-name: Web conformance
+name: Frontend conformance
 description: Verify the shared application shell and health behavior
 
 inputs:
   base_url:
-    description: Base URL of the running web application
+    description: Base URL of the running frontend
     required: true
   telemetry:
     description: >-

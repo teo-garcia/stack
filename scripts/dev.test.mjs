@@ -1,15 +1,22 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { API_PORT, BACKENDS, DB_PORT, REDIS_PORT, buildBackendEnv, createPrefixer, descendants, parseArgs, parseEnvFile, requiredTools, webEnv } from './dev.mjs'
+
+import { BACKEND_NAMES, SERVER_FRONTENDS } from './checkout.mjs'
+import { API_PORT, BACKENDS, DB_PORT, REDIS_PORT, buildBackendEnv, checkStarters, createPrefixer, descendants, parseArgs, parseEnvFile, requiredTools, frontendEnv } from './dev.mjs'
 
 test('parseArgs accepts a valid pair and --help', () => {
-  assert.deepEqual(parseArgs(['next', 'nest']), { web: 'next', backend: 'nest' })
+  for (const frontend of SERVER_FRONTENDS) {
+    for (const backend of BACKEND_NAMES) assert.deepEqual(parseArgs([frontend, backend]), { frontend, backend })
+  }
   assert.equal(parseArgs(['--help']).help, true)
 })
 
 test('parseArgs names the choices for unknown values and explains astro', () => {
-  assert.match(parseArgs(['foo', 'nest']).error, /Unknown web "foo".*next, react-router, tanstack, angular/)
-  assert.match(parseArgs(['next', 'foo']).error, /Unknown backend "foo".*laravel-go/)
+  assert.match(parseArgs(['foo', 'nest']).error, /Unknown frontend "foo".*angular, next, react-router, tanstack/)
+  assert.match(parseArgs(['next', 'foo']).error, /Unknown backend "foo".*nest, fastapi, django, spring, gin/)
   assert.match(parseArgs(['astro', 'nest']).error, /static/)
   assert.match(parseArgs(['next']).error, /Expected/)
 })
@@ -29,21 +36,34 @@ test('buildBackendEnv moves ports and URLs onto the dev ports', () => {
   assert.equal(env.OPENAPI_SERVER_URL, `http://localhost:${API_PORT}`)
 })
 
-test('buildBackendEnv: adonis gets a generated APP_KEY, laravel-go uses SERVER_PORT and REDIS_URL', () => {
-  assert.equal(buildBackendEnv('adonis', { PORT: '3333', APP_KEY: '' }, () => 'k').APP_KEY, 'k')
-  assert.equal(buildBackendEnv('adonis', { APP_KEY: 'keep' }, () => 'k').APP_KEY, 'keep')
-  const env = buildBackendEnv('laravel-go', { SERVER_PORT: '8000', REDIS_URL: 'redis://127.0.0.1:6379', APP_URL: 'http://localhost:8000' })
-  assert.equal(env.SERVER_PORT, String(API_PORT))
-  assert.equal(env.REDIS_URL, `redis://127.0.0.1:${REDIS_PORT}`)
-  assert.equal(env.APP_URL, `http://localhost:${API_PORT}`)
+test('only catalog backends are offered and each has runtime settings', () => {
+  assert.deepEqual(Object.keys(BACKENDS).sort(), [...BACKEND_NAMES].sort())
+  assert.match(parseArgs(['__proto__', 'nest']).error, /Unknown frontend/)
+  assert.match(parseArgs(['next', 'constructor']).error, /Unknown backend/)
+  for (const b of Object.values(BACKENDS)) for (const k of ['tools', 'deps', 'urlVars']) assert.ok(k in b)
 })
 
-test('every backend has a complete table row', () => {
-  for (const b of Object.values(BACKENDS)) for (const k of ['tools', 'portVar', 'dbPort', 'urlVars', 'extra']) assert.ok(k in b)
+test('dev suggests the clone and install commands from the catalog root', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'stack-dev-'))
+  t.after(() => rmSync(root, { recursive: true }))
+  const check = () => checkStarters('next', 'django', root).problems
+  const frontend = join(root, 'next-template-fullstack')
+  const api = join(root, 'django-template-monolith')
+  assert.match(check().join('\n'), /node scripts\/checkout.mjs next django/)
+  mkdirSync(frontend)
+  mkdirSync(api)
+  assert.match(check().join('\n'), /Inspect the existing path/)
+  writeFileSync(join(frontend, 'package.json'), '{}')
+  writeFileSync(join(api, 'Makefile'), '')
+  assert.match(check()[0], /pnpm --dir next-template-fullstack install --frozen-lockfile/)
+  assert.match(check()[1], /uv sync --frozen --directory django-template-monolith/)
+  mkdirSync(join(frontend, 'node_modules'))
+  mkdirSync(join(api, '.venv'))
+  assert.deepEqual(check(), [])
 })
 
-test('webEnv points the web app at the backend', () => {
-  assert.equal(webEnv().API_BASE_URL, `http://localhost:${API_PORT}`)
+test('frontendEnv points the frontend at the backend', () => {
+  assert.equal(frontendEnv().API_BASE_URL, `http://localhost:${API_PORT}`)
 })
 
 test('requiredTools lists only what the pair needs', () => {
@@ -58,7 +78,7 @@ test('createPrefixer prefixes whole lines across chunks', () => {
   p.push('a\nb')
   p.push('c\n\nd')
   p.flush()
-  assert.deepEqual(out, ['[nest] a\n', '[nest] bc\n', '[nest] \n', '[nest] d\n'])
+  assert.deepEqual(out, ['[nest] a', '[nest] bc', '[nest] ', '[nest] d'])
 })
 
 test('descendants walks the process tree', () => {

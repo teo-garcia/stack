@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 9 * * *"
+    - cron: "0 9 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,7 @@ jobs:
       - run: node conformance/governance/check.mjs
 
   workflows:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Workflows enabled
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -36,7 +37,6 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
-      - run: node --test conformance/governance/workflows.test.mjs
       - run: node conformance/governance/workflows.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}

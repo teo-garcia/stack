@@ -14,7 +14,7 @@ on:
         type: boolean
         default: true
       allow-ghsas:
-        description: Comma-separated GHSA IDs accepted in GOVERNANCE.md; dependency review ignores them
+        description: Comma-separated GHSA IDs accepted in STANDARDS.md; dependency review ignores them
         required: false
         type: string
         default: ""

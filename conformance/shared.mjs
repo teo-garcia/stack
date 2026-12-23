@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { Console } from 'node:console'
+
+export const cli = new Console({ stdout: process.stdout, stderr: process.stderr })
 
 export const normalizeBaseUrl = (value) => {
   assert.equal(typeof value, 'string', 'base URL must be a string')
@@ -86,15 +89,15 @@ export const waitForApplication = async (baseUrl, path = '/health/live') => {
   )
 }
 
-export const runChecks = async (checks) => {
+export const runChecks = async (checks, logger = cli) => {
   const failures = []
   for (const [name, check] of checks) {
     try {
       await check()
-      console.log(`✓ ${name}`)
+      logger?.info(`✓ ${name}`)
     } catch (error) {
       failures.push(error)
-      console.error(`✗ ${name}: ${error instanceof Error ? error.message : String(error)}`)
+      logger?.error(`✗ ${name}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
   if (failures.length > 0) {

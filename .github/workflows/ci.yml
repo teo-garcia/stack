@@ -3,11 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "15 7 * * 1"
   pull_request:
     branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,9 +19,43 @@ permissions:
 jobs:
   conformance:
     runs-on: ubuntu-latest
+    outputs:
+      integration: ${{ steps.scope.outputs.integration }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
+      # Compare the PR merge tree to its base. Unknown changes get the full run.
+      - name: Select integration checks
+        id: scope
+        run: |
+          integration=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            integration=false
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+            git diff --quiet --no-renames HEAD^1 HEAD -- . ':!README.md' ':!ROADMAP.md' ':!AGENTS.md'; then
+            integration=false
+          fi
+          echo "integration=$integration" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Check catalog, launchers, workflows and API contract
+        run: |
+          node --test scripts/*.test.mjs conformance/{governance/workflows,delivery/check,backend/run}.test.mjs
+          node --check conformance/web/run.mjs
+          yq -o=json '.jobs.frontend-backend-pair.strategy.matrix' .github/workflows/ci.yml |
+            RESULT=success node scripts/pair-matrix.mjs
+
+  delivery:
+    needs: conformance
+    if: needs.conformance.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -29,43 +66,23 @@ jobs:
           RENOVATE_VERSION: "44.65.0"
         run: npx --yes --package "renovate@${RENOVATE_VERSION}" renovate-config-validator renovate/active.json
 
-      - name: Check governance deadlines
-        run: node conformance/governance/check.mjs
-
-      - name: Checkout application delivery templates
-        run: >-
-          git submodule update --init --jobs 4 nest-template-monolith
-          adonis-template-monolith fastapi-template-monolith
-          django-template-monolith spring-template-monolith
-          gin-template-monolith next-template-fullstack
-          react-router-template-fullstack tanstack-template-fullstack
-          angular-template-fullstack astro-template-fullstack expo-template-mobile
-
-      - name: Check reusable delivery workflows
-        run: node --test conformance/delivery/check.test.mjs && node conformance/delivery/check.mjs
-
-      - name: Test backend conformance runner
-        run: node --test conformance/backend/run.test.mjs
-
-      - name: Test the run-together command
-        run: node --test scripts/dev.test.mjs
-
-      - name: Test the pair check
-        run: node --test scripts/pair-check.test.mjs scripts/pair-matrix.test.mjs
-
-      - name: Test mobile conformance runner
-        run: node --test conformance/mobile/run.test.mjs
-
-      - name: Check web conformance runner
-        run: node --check conformance/web/run.mjs
+      - name: Verify the ten active starters
+        run: |
+          node scripts/checkout.mjs --all
+          node conformance/delivery/check.mjs
 
   shared-node-consumer:
+    needs: conformance
+    if: needs.conformance.outputs.integration == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init --jobs 4 eslint-config-shared prettier-config-shared tsconfig-shared vitest-config-shared next-template-fullstack
+        run: |
+          for repo in eslint-config-shared prettier-config-shared tsconfig-shared vitest-config-shared next-template-fullstack; do
+            git clone --depth 1 "https://github.com/teo-garcia/$repo.git"
+          done
 
       - uses: pnpm/action-setup@v6
         with:
@@ -81,6 +98,8 @@ jobs:
         run: node conformance/shared-packages/node.mjs
 
   shared-python-consumer:
+    needs: conformance
+    if: needs.conformance.outputs.integration == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -109,7 +128,10 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init --jobs 4 ruff-config-shared mypy-config-shared pytest-config-shared fastapi-template-monolith
+        run: |
+          for repo in ruff-config-shared mypy-config-shared pytest-config-shared fastapi-template-monolith; do
+            git clone --depth 1 "https://github.com/teo-garcia/$repo.git"
+          done
 
       - uses: astral-sh/setup-uv@v8.3.2
         with:
@@ -128,12 +150,17 @@ jobs:
           REDIS_PORT: 6379
 
   shared-go-consumer:
+    needs: conformance
+    if: needs.conformance.outputs.integration == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 
       - name: Checkout shared packages and consumer
-        run: git submodule update --init --jobs 4 golangci-config-shared gotest-config-shared gin-template-monolith
+        run: |
+          for repo in golangci-config-shared gotest-config-shared gin-template-monolith; do
+            git clone --depth 1 "https://github.com/teo-garcia/$repo.git"
+          done
 
       - uses: actions/setup-node@v6
         with:
@@ -159,24 +186,24 @@ jobs:
       - name: Check Go modules in Gin
         run: node conformance/shared-packages/go.mjs --reuse-cache
 
-  # Every web forwards /api/v1 with its own server code, and every backend speaks the same
-  # contract, so each appears at least once. Each web meets a backend in another language.
-  web-backend-pair:
-    name: ${{ matrix.web }} + ${{ matrix.backend }}
+  # Each server-rendered frontend and each backend appears at least once.
+  frontend-backend-pair:
+    needs: conformance
+    if: needs.conformance.outputs.integration == 'true'
+    name: ${{ matrix.frontend }} + ${{ matrix.backend }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { web: next, backend: nest }
-          - { web: next, backend: django }
-          - { web: react-router, backend: adonis }
-          - { web: react-router, backend: fastapi }
-          - { web: tanstack, backend: spring }
-          - { web: angular, backend: gin }
+          - { frontend: next, backend: nest }
+          - { frontend: next, backend: django }
+          - { frontend: react-router, backend: fastapi }
+          - { frontend: tanstack, backend: spring }
+          - { frontend: angular, backend: gin }
     env:
-      WEB_DIR: ${{ matrix.web }}-template-fullstack
+      FRONTEND_DIR: ${{ matrix.frontend }}-template-fullstack
       API_DIR: ${{ matrix.backend }}-template-monolith
       HUSKY: "0"
     steps:
@@ -184,18 +211,18 @@ jobs:
 
       - name: Checkout the pair
         run: >-
-          git submodule update --init --jobs 4 "$WEB_DIR" "$API_DIR"
+          node scripts/checkout.mjs "${{ matrix.frontend }}" "${{ matrix.backend }}"
 
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: ${{ env.WEB_DIR }}/package.json
+          package_json_file: ${{ env.FRONTEND_DIR }}/package.json
 
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
           cache: "pnpm"
           cache-dependency-path: |
-            ${{ env.WEB_DIR }}/pnpm-lock.yaml
+            ${{ env.FRONTEND_DIR }}/pnpm-lock.yaml
             ${{ env.API_DIR }}/pnpm-lock.yaml
 
       - uses: astral-sh/setup-uv@v8.3.2
@@ -223,31 +250,31 @@ jobs:
           go-version-file: ${{ env.API_DIR }}/go.mod
           cache-dependency-path: ${{ env.API_DIR }}/go.sum
 
-      - name: Install web dependencies
-        run: pnpm --dir "$WEB_DIR" install --frozen-lockfile
+      - name: Install frontend dependencies
+        run: pnpm --dir "$FRONTEND_DIR" install --frozen-lockfile
 
       - name: Install Node backend dependencies
-        if: matrix.backend == 'nest' || matrix.backend == 'adonis'
+        if: matrix.backend == 'nest'
         run: pnpm --dir "$API_DIR" install --frozen-lockfile
 
       - name: Install Python backend dependencies
         if: matrix.backend == 'fastapi' || matrix.backend == 'django'
         run: uv sync --frozen --directory "$API_DIR"
 
-      - name: Check the pair through the web app
-        run: node scripts/pair-check.mjs "${{ matrix.web }}" "${{ matrix.backend }}"
+      - name: Check the pair through the frontend
+        run: node scripts/pair-check.mjs "${{ matrix.frontend }}" "${{ matrix.backend }}"
 
   # One stable name for all pairs: fails when any pair failed, was cancelled, or was skipped.
-  web-backend:
-    if: always()
-    needs: web-backend-pair
+  frontend-backend:
+    if: always() && needs.conformance.outputs.integration == 'true'
+    needs: [conformance, frontend-backend-pair]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 
       - name: Require every pair to pass
         env:
-          RESULT: ${{ needs.web-backend-pair.result }}
+          RESULT: ${{ needs.frontend-backend-pair.result }}
         run: |
-          yq -o=json '.jobs.web-backend-pair.strategy.matrix' .github/workflows/ci.yml |
+          yq -o=json '.jobs.frontend-backend-pair.strategy.matrix' .github/workflows/ci.yml |
             node scripts/pair-matrix.mjs

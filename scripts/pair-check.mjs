@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Start a web + backend pair with dev.mjs and prove they work together through the web
+// Start a frontend + backend pair with dev.mjs and prove they work together through the frontend
 // app's own /api/v1, then stop everything.
-//   node scripts/pair-check.mjs <web> <backend>      e.g. node scripts/pair-check.mjs next nest
+//   node scripts/pair-check.mjs <frontend> <backend>      e.g. node scripts/pair-check.mjs next nest
 // Exits 0 only when every check passed and the pair stopped cleanly.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -10,15 +10,15 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { assertValidationError, taskFields } from '../conformance/backend/behavior.mjs'
-import { request, runChecks } from '../conformance/shared.mjs'
-import { API_PORT, READY_LINE, WEB_PORT, parseArgs } from './dev.mjs'
+import { cli, request, runChecks } from '../conformance/shared.mjs'
+import { API_PORT, READY_LINE, FRONTEND_PORT, parseArgs } from './dev.mjs'
 
 const TASKS = '/api/v1/tasks'
 const START_TIMEOUT = 9 * 60_000 // the first run downloads images, modules, and build tools
 const STOP_TIMEOUT = 90_000
 const REQUEST_TIMEOUT = 60_000 // a dev server compiles the route on its first request
 
-// Redirects are refused: the web app must forward the request, not send the client elsewhere.
+// Redirects are refused: the frontend must forward the request, not send the client elsewhere.
 const send = (baseUrl, path, body, headers = {}) =>
   request(baseUrl, path, {
     redirect: 'manual',
@@ -57,20 +57,20 @@ function assertTask(task, input, label) {
   }
 }
 
-export function pairChecks(webUrl, apiUrl) {
+export function pairChecks(frontendUrl, apiUrl) {
   // The highest priority sorts first, so the task is on the first page even with older data.
-  const input = { title: `Pair check ${randomUUID()}`, description: 'web to backend', priority: 10 }
+  const input = { title: `Pair check ${randomUUID()}`, description: 'frontend to backend', priority: 10 }
   let id
   const created = () => assert.ok(id, 'no task was created')
   return [
-    ['create through the web app', async () => {
-      const task = await readData(await send(webUrl, TASKS, input), 201, 'create')
+    ['create through the frontend', async () => {
+      const task = await readData(await send(frontendUrl, TASKS, input), 201, 'create')
       assertTask(task, input, 'create')
       id = task.id
     }],
-    ['list through the web app includes the created task', async () => {
+    ['list through the frontend includes the created task', async () => {
       created()
-      const page = await readData(await send(webUrl, TASKS), 200, 'list')
+      const page = await readData(await send(frontendUrl, TASKS), 200, 'list')
       assert.ok(Array.isArray(page?.data), 'list: data.data must be an array')
       const task = page.data.find((item) => item.id === id)
       assert.ok(task, `list: the created task ${id} is missing`)
@@ -80,9 +80,9 @@ export function pairChecks(webUrl, apiUrl) {
       created()
       assertTask(await readData(await send(apiUrl, `${TASKS}/${id}`), 200, 'backend read'), input, 'backend read')
     }],
-    ['validation error through the web app', async () => {
+    ['validation error through the frontend', async () => {
       const id = randomUUID()
-      const response = await send(webUrl, TASKS, { title: '   ' }, { 'x-request-id': id })
+      const response = await send(frontendUrl, TASKS, { title: '   ' }, { 'x-request-id': id })
       const body = await assertValidationError(response, 'title', 'blank title')
       assertCorrelation(response, body, 'blank title', id)
     }],
@@ -92,7 +92,7 @@ export function pairChecks(webUrl, apiUrl) {
 const timeout = (ms, value) => new Promise((done) => setTimeout(done, ms, value).unref())
 
 // Runs `command` (dev.mjs), waits for its ready line, runs `check`, and always stops it.
-export async function withPair(command, check, { startTimeout = START_TIMEOUT, stopTimeout = STOP_TIMEOUT, write = (s) => process.stdout.write(s) } = {}) {
+export async function withPair(command, check, { startTimeout = START_TIMEOUT, stopTimeout = STOP_TIMEOUT, write } = {}) {
   // Its own process group: a Ctrl-C reaches it once, from here, so it can stop in order.
   const child = spawn(command[0], command.slice(1), { stdio: ['ignore', 'pipe', 'pipe'], detached: true })
   const exited = new Promise((done) => {
@@ -102,13 +102,18 @@ export async function withPair(command, check, { startTimeout = START_TIMEOUT, s
   let output = ''
   const ready = new Promise((done) => {
     child.stdout.setEncoding('utf8').on('data', (chunk) => {
-      write(chunk)
       output += chunk
       if (output.split('\n').slice(0, -1).includes(READY_LINE)) done('ready')
       output = output.slice(output.lastIndexOf('\n') + 1)
     })
   })
-  child.stderr.setEncoding('utf8').on('data', write)
+  if (write) {
+    child.stdout.on('data', write)
+    child.stderr.setEncoding('utf8').on('data', write)
+  } else {
+    child.stdout.pipe(process.stdout, { end: false })
+    child.stderr.pipe(process.stderr, { end: false })
+  }
 
   let interrupted
   const interrupt = new Promise((done) => { interrupted = (signal) => done(`received ${signal}`) })
@@ -141,20 +146,19 @@ export async function withPair(command, check, { startTimeout = START_TIMEOUT, s
 
 async function main(argv) {
   const parsed = parseArgs(argv)
-  if (parsed.help) { console.log('Usage: node scripts/pair-check.mjs <web> <backend>   (same names as scripts/dev.mjs)'); return 0 }
-  if (parsed.error) { console.error(parsed.error); return 2 }
-  const name = `${parsed.web} + ${parsed.backend}`
+  if (parsed.help) { cli.info('Usage: node scripts/pair-check.mjs <frontend> <backend>   (same names as scripts/dev.mjs)'); return 0 }
+  if (parsed.error) { cli.error(parsed.error); return 2 }
+  const name = `${parsed.frontend} + ${parsed.backend}`
   const dev = fileURLToPath(new URL('./dev.mjs', import.meta.url))
   const started = Date.now()
   try {
-    await withPair([process.execPath, dev, parsed.web, parsed.backend], () =>
-      runChecks(pairChecks(`http://localhost:${WEB_PORT}`, `http://localhost:${API_PORT}`)))
+    await withPair([process.execPath, dev, parsed.frontend, parsed.backend], () =>
+      runChecks(pairChecks(`http://localhost:${FRONTEND_PORT}`, `http://localhost:${API_PORT}`)))
   } catch (error) {
-    console.error(`\nFAILED ${name}: ${error.message}`)
-    for (const cause of error.errors ?? []) console.error(`  - ${cause.message}`)
+    cli.error(`\nFAILED ${name}: ${error.message}`)
     return 1
   }
-  console.log(`\nPASSED ${name} in ${Math.round((Date.now() - started) / 1000)}s`)
+  cli.info(`\nPASSED ${name} in ${Math.round((Date.now() - started) / 1000)}s`)
   return 0
 }
 

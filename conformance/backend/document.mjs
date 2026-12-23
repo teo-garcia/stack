@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-// Web templates generate their client types from /openapi.json, reading them by
+// Frontend templates generate their client types from /openapi.json, reading them by
 // path. These helpers check what the generated types depend on, whatever the
 // framework calls its schemas or however it spells null and composition.
 const isNull = (schema) => schema.type === 'null'

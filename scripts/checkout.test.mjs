@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
+
+import { missingClones, selection } from './checkout.mjs'
+
+test('checkout selects a starter, a pair, or all ten independent repositories', () => {
+  assert.deepEqual(selection(['astro']), ['astro-template-fullstack'])
+  assert.deepEqual(selection(['spring']), ['spring-template-monolith'])
+  assert.deepEqual(selection(['next', 'nest']), ['next-template-fullstack', 'nest-template-monolith'])
+  assert.deepEqual(selection(['--all']).sort(), [
+    'angular-template-fullstack', 'astro-template-fullstack', 'django-template-monolith',
+    'fastapi-template-monolith', 'gin-template-monolith', 'nest-template-monolith',
+    'next-template-fullstack', 'react-router-template-fullstack', 'spring-template-monolith',
+    'tanstack-template-fullstack',
+  ])
+})
+
+test('checkout rejects unknown names, invalid pairs and paths', () => {
+  for (const args of [[], ['--all', 'gin'], ['../next'], ['next', 'unknown'], ['nest', 'next'], ['astro', 'gin'], ['next', 'gin', 'nest']]) {
+    assert.throws(() => selection(args), /Usage/)
+  }
+})
+
+test('checkout skips existing clones and linked Git directories and refuses other paths', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'stack-checkout-'))
+  t.after(() => rmSync(root, { recursive: true }))
+  const frontend = join(root, 'next-template-fullstack')
+  const api = join(root, 'nest-template-monolith')
+  const missing = () => missingClones(['next', 'nest'], root)
+  mkdirSync(join(frontend, '.git'), { recursive: true })
+  assert.deepEqual(missing(), ['nest-template-monolith'])
+  mkdirSync(api)
+  assert.throws(missing, /already exists/)
+  writeFileSync(join(api, '.git'), 'gitdir: ../.git/modules/nest-template-monolith')
+  assert.deepEqual(missing(), [])
+  writeFileSync(join(root, 'gin-template-monolith'), 'unrelated')
+  symlinkSync(frontend, join(root, 'astro-template-fullstack'), 'dir')
+  for (const name of ['gin', 'astro']) assert.throws(() => missingClones([name], root), /already exists/)
+})
+
+test('CLI clones an independent repository and preserves local work on rerun', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'stack-cli-'))
+  t.after(() => rmSync(root, { recursive: true }))
+  const repo = 'astro-template-fullstack'
+  const origin = `https://github.com/teo-garcia/${repo}.git`
+  const local = join(root, 'origin.git')
+  execFileSync('git', ['init', '--quiet', '--bare', local])
+  const script = join(root, 'scripts', 'checkout.mjs')
+  mkdirSync(join(root, 'scripts'))
+  copyFileSync(new URL('./checkout.mjs', import.meta.url), script)
+  symlinkSync(script, join(root, 'checkout.mjs'))
+  // Redirect the exact HTTPS URL to a local fixture and block network transports.
+  const env = {
+    ...process.env, GIT_ALLOW_PROTOCOL: 'file', GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: `url.${pathToFileURL(local).href}.insteadOf`, GIT_CONFIG_VALUE_0: origin,
+  }
+  const run = () => execFileSync(process.execPath, [join(root, 'checkout.mjs'), 'astro'], { env, stdio: 'pipe' })
+  run()
+  const work = join(root, repo, 'local.txt')
+  writeFileSync(work, 'local edit')
+  run()
+  assert.equal(readFileSync(work, 'utf8'), 'local edit')
+  assert.equal(execFileSync('git', ['-C', join(root, repo), 'config', '--local', 'remote.origin.url'], { encoding: 'utf8' }).trim(), origin)
+})
