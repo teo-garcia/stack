@@ -250,7 +250,7 @@ test("accepts an immutable thin pilot consumer", () => {
 test("rejects a stale workflow path even at the right revision", () => {
   assert.throws(() => assertPilotConsumer({
     ...pilotFixture,
-    dockerSource: pilotFixture.dockerSource.replace("teo-garcia/stack/", "teo-garcia/templates/"),
+    dockerSource: pilotFixture.dockerSource.replace("teo-garcia/stack/", "teo-garcia/retired-catalog/"),
   }), /must pin/);
 });
 
