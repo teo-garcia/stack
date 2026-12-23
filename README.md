@@ -29,6 +29,8 @@ The launcher checks prerequisites, starts PostgreSQL and Redis, applies migratio
 
 Run `node scripts/checkout.mjs gin` for one starter or `node scripts/checkout.mjs --all` for all ten. Existing checkouts stay untouched. No submodule updates or catalog commits are needed when a starter changes.
 
+**Already using a starter?** Replace `teo-garcia/templates` with `teo-garcia/stack` in GitHub Actions and Renovate. Keep the pinned revisions and run your project checks. The original delivery tags and their commits are available here.
+
 The four server-rendered frontends forward `/api/v1` to any of the five backends. Astro runs independently. See [standards and verification](STANDARDS.md) for tested combinations and [the roadmap](ROADMAP.md) for the remaining work.
 
 ### Shared packages
