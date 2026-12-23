@@ -1,32 +1,42 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { active, checkCatalog } from './check.mjs'
+import { disabledWorkflows } from './workflows.mjs'
 
-import { disabledWorkflows, governedRepositories } from './workflows.mjs'
-
-const governance = readFileSync(new URL('../../GOVERNANCE.md', import.meta.url), 'utf8')
-
-test('reads Active and Paused repositories from GOVERNANCE.md', () => {
-  const repos = governedRepositories(governance)
-  assert.ok(repos.includes('next-template-fullstack'), 'Active web template')
-  assert.ok(repos.includes('gin-template-monolith'), 'Active backend template')
-  assert.ok(repos.includes('vitest-config-shared'), 'Active shared config')
-  assert.ok(repos.includes('nest-template-microservice'), 'Paused microservice')
-  assert.ok(!repos.includes('helm-template-baseline'), 'Incubating repositories are exempt')
-  assert.ok(!repos.some((repo) => repo.startsWith('archived')), 'Archived repositories are exempt')
+test('only active starters and shared packages are monitored', () => {
+  assert.equal(active.length, 19)
+  assert.equal(active.filter((name) => name.endsWith('config-shared')).length, 9)
+  assert.ok(active.includes('gin-template-monolith'))
+  assert.ok(active.includes('gotest-config-shared'))
+  assert.ok(active.includes('next-template-fullstack'))
+  assert.ok(!active.includes('adonis-template-monolith'))
+  assert.ok(!active.includes('expo-template-mobile'))
+  assert.ok(!active.some((name) => name.endsWith('-microservice')))
 })
 
 test('reports a workflow that GitHub disabled for inactivity', () => {
   const report = disabledWorkflows({
     'next-template-fullstack': [{ name: 'CI', state: 'active' }],
-    'nest-template-microservice': [
+    'nest-template-monolith': [
       { name: 'CI', state: 'active' },
       { name: 'Security Scan', state: 'disabled_inactivity' },
     ],
   })
-  assert.deepEqual(report, ['nest-template-microservice: Security Scan is disabled_inactivity'])
+  assert.deepEqual(report, ['nest-template-monolith: Security Scan is disabled_inactivity'])
 })
 
 test('passes when every workflow is enabled', () => {
   assert.deepEqual(disabledWorkflows({ 'gin-template-monolith': [{ name: 'CI', state: 'active' }] }), [])
+})
+
+test('rejects inactive links in Active, stale destinations, duplicate entries and missing headings', () => {
+  const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+  const extra = '[Expo](https://github.com/teo-garcia/expo-template-mobile)'
+  for (const broken of [
+    readme.replace('## Active', '## Retired'),
+    readme.replace('## Inactive', extra + '\n## Inactive'),
+    readme.replace('expo-template-mobile', 'expo-invalid'),
+    readme + '\n' + extra,
+  ]) assert.throws(() => checkCatalog(broken), /Catalog links|headings/)
 })

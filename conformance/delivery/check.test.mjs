@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  assertIgnoresAccepted,
+  assertNoScannerIgnores,
+  checkConsumers,
+  checkSharedWorkflows,
+  consumers,
   assertApplicationInventory,
   assertImmutableActions,
   assertPilotConsumer,
@@ -14,29 +17,23 @@ import {
   assertSecurityWorkflow,
 } from "./check.mjs";
 
-test("delivery covers each Active application exactly once", () => {
-  const governance = [
-    "### Active repositories",
-    "| Web | `next-template-fullstack`, `angular-template-fullstack` |",
-    "| Mobile | `expo-template-mobile` |",
-    "| Backend monolith | `gin-template-monolith` |",
-    "| Platform | `observability-template-stack` |",
-    "### Microservice pause",
-    "| Web | `paused-template-fullstack` |",
-  ].join("\n");
-  const apps = [
-    "next-template-fullstack",
-    "expo-template-mobile",
-    "gin-template-monolith",
-    "angular-template-fullstack",
-  ].map((directory) => ({ directory }));
-  assertApplicationInventory(governance, apps);
-  for (const invalid of [apps.slice(0, -1), [...apps, apps[0]]]) {
+test("catalog workflows pass without cloning starters", checkSharedWorkflows);
+
+test("delivery covers each starter exactly once", () => {
+  assertApplicationInventory(consumers);
+  for (const invalid of [consumers.slice(0, -1), [...consumers, consumers[0]]]) {
     assert.throws(
-      () => assertApplicationInventory(governance, invalid),
+      () => assertApplicationInventory(invalid),
       /Delivery consumers must match/,
     );
   }
+});
+
+test("the full consumer check fails if a starter is missing", async () => {
+  await assert.rejects(
+    checkConsumers(import.meta.dirname),
+    /node scripts\/checkout.mjs --all/,
+  );
 });
 
 test("rejects advisory-only defaults even when ignore-unfixed defaults true", () => {
@@ -215,14 +212,14 @@ const pilotFixture = {
   contents: read
 jobs:
   verify:
-    uses: teo-garcia/templates/.github/workflows/reusable-container-verification.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
+    uses: teo-garcia/stack/.github/workflows/reusable-container-verification.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
 `,
   securitySource: `jobs:
   shared-security:
     permissions:
       contents: read
       security-events: write
-    uses: teo-garcia/templates/.github/workflows/reusable-security.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
+    uses: teo-garcia/stack/.github/workflows/reusable-security.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
   ecosystem-audit:
     run: audit dependencies
 `,
@@ -233,7 +230,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    uses: teo-garcia/templates/.github/workflows/reusable-container-verification.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
+    uses: teo-garcia/stack/.github/workflows/reusable-container-verification.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
   publish:
     needs: verify
     permissions:
@@ -241,13 +238,30 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: teo-garcia/templates/.github/workflows/reusable-container-release.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
+    uses: teo-garcia/stack/.github/workflows/reusable-container-release.yml@9a0eba11237b3d7b03d58c4bb58c90c8771a2cf4 # delivery-v0.1.1
 `,
   requiredLocalAudit: /audit dependencies/,
 };
 
 test("accepts an immutable thin pilot consumer", () => {
   assert.doesNotThrow(() => assertPilotConsumer(pilotFixture));
+});
+
+test("rejects a stale workflow path even at the right revision", () => {
+  assert.throws(() => assertPilotConsumer({
+    ...pilotFixture,
+    dockerSource: pilotFixture.dockerSource.replace("teo-garcia/stack/", "teo-garcia/templates/"),
+  }), /must pin/);
+});
+
+test("rejects other shared workflow repositories even at a pinned revision", () => {
+  assert.throws(
+    () => assertPilotConsumer({
+      ...pilotFixture,
+      dockerSource: pilotFixture.dockerSource.replace("teo-garcia/stack", "other/stack"),
+    }),
+    /must pin/,
+  );
 });
 
 test("accepts a verification-only application consumer", () => {
@@ -319,37 +333,15 @@ test("rejects a release caller with a mismatched policy revision", () => {
   );
 });
 
-const acceptedGovernance = [
-  "| `demo-template` / `tar@7` | Accept GHSA-aaaa-bbbb-cccc and GHSA-dddd-eeee-ffff through `2027-01-03`. | Reviewed. |",
-  "| `other-template` / `x@1` | Accept GHSA-zzzz-zzzz-zzzz through `2027-06-01`. | Reviewed. |",
-].join("\n");
-const accepted = (overrides) => () =>
-  assertIgnoresAccepted({ repo: "demo-template", governance: acceptedGovernance, ...overrides });
-
-test("accepts ignores backed by the repository's accepted risk", () => {
-  assert.doesNotThrow(
-    accepted({
-      security: "          allow-ghsas: GHSA-aaaa-bbbb-cccc,GHSA-dddd-eeee-ffff\n",
-      workspace: "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n",
-      trivyignore: "# note\nCVE-2026-1 exp:2027-01-03\n",
-    }),
-  );
-  assert.doesNotThrow(accepted({}));
-});
-
-test("rejects ignores without an accepted risk for that repository", () => {
-  assert.throws(accepted({ security: "allow-ghsas: GHSA-9999-9999-9999\n" }), /without a GOVERNANCE/);
+test("rejects unapproved scanner ignores even with an expiry", () => {
+  const check = (overrides) => assertNoScannerIgnores({ repo: "fixture", ...overrides });
+  check({ trivyignore: "# No ignores\n\n" });
+  assert.throws(() => check({ security: "  allow-ghsas: GHSA-aaaa-bbbb-cccc\n" }), /allow-ghsas/);
   assert.throws(
-    accepted({ workspace: "auditConfig:\n  ignoreGhsas:\n    - GHSA-zzzz-zzzz-zzzz\n" }),
-    /GHSA-zzzz-zzzz-zzzz without a GOVERNANCE/,
+    () => check({ workspace: "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n" }),
+    /ignoreGhsas/,
   );
-});
-
-test("rejects Trivy ignores that never expire or outlive the accepted risk", () => {
-  assert.throws(accepted({ trivyignore: "CVE-2026-1\n" }), /must expire/);
-  assert.throws(accepted({ trivyignore: "CVE-2026-1 exp:2027-02-01\n" }), /outlives/);
-  assert.throws(
-    () => assertIgnoresAccepted({ repo: "plain-template", governance: acceptedGovernance, trivyignore: "CVE-2026-1 exp:2027-01-01\n" }),
-    /without a GOVERNANCE/,
-  );
+  for (const entry of ["CVE-2026-1", "CVE-2026-1 exp:2027-01-03"]) {
+    assert.throws(() => check({ trivyignore: entry }), /Trivy/);
+  }
 });

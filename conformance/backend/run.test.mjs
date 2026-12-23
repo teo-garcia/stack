@@ -237,6 +237,7 @@ const runSuite = () =>
     corsOrigin: origin,
     dependencies: { postgres: dependency('postgres'), redis: dependency('redis') },
     trustedProxy: true,
+    logger: null,
   })
 
 before(async () => {

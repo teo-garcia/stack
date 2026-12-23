@@ -114,5 +114,3 @@ with tempfile.TemporaryDirectory(prefix="templates-python-consumer-") as tempora
         "--cov-report=html",
         cwd=consumer,
     )
-
-print("Python shared packages passed in fastapi-template-monolith")

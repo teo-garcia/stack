@@ -8,15 +8,14 @@ import { fileURLToPath } from 'node:url'
 export function checkPairMatrix(matrix, result) {
   assert.equal(result, 'success', 'Every scheduled pair must pass')
   assert.deepEqual(Object.keys(matrix), ['include'], 'Use an explicit list of pairs')
-  const pairs = matrix.include.map(({ web, backend }) => `${web} + ${backend}`)
+  const pairs = matrix.include.map(({ frontend, backend }) => `${frontend} + ${backend}`)
   assert.deepEqual(pairs.sort(), [
     'angular + gin',
     'next + django',
     'next + nest',
-    'react-router + adonis',
     'react-router + fastapi',
     'tanstack + spring',
-  ], 'Expected the six web and backend pairs exactly once')
+  ], 'Expected the five frontend and backend pairs exactly once')
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

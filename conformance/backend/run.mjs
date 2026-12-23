@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import {
   assertHealthPayload,
   assertTimestamp,
+  cli,
   normalizeBaseUrl,
   readJson,
   request,
@@ -74,7 +75,7 @@ const responseSchemaSignalsEnvelope = (schema) => {
 
 export const runBackendConformance = async (
   baseUrlValue,
-  { corsOrigin, dependencies, trustedProxy = false } = {}
+  { corsOrigin, dependencies, trustedProxy = false, logger } = {}
 ) => {
   const baseUrl = normalizeBaseUrl(baseUrlValue)
   await waitForApplication(baseUrl)
@@ -203,7 +204,7 @@ export const runBackendConformance = async (
     ...(corsOrigin ? corsChecks(baseUrl, corsOrigin) : []),
     ...(trustedProxy ? proxyChecks(baseUrl) : []),
     ...(dependencies ? outageChecks(baseUrl, dependencies) : []),
-  ])
+  ], logger)
 }
 
 const run = promisify(execFile)
@@ -228,7 +229,7 @@ const main = async () => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
-    console.error(error)
+    cli.error(error)
     process.exitCode = 1
   })
 }

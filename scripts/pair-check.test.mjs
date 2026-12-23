@@ -8,7 +8,7 @@ import { pairChecks, withPair } from './pair-check.mjs'
 
 const invalid = { success: false, statusCode: 422, message: 'Validation failed', error: 'ValidationError', errors: { title: ['must not be blank'] } }
 
-// A pair in one server: it answers as both the web app and the backend. Overrides break one part.
+// A pair in one server: it answers as both the frontend and the backend. Overrides break one part.
 async function results(overrides = {}) {
   const tasks = []
   const routes = {
@@ -44,10 +44,10 @@ async function results(overrides = {}) {
   return failed
 }
 
-const CREATE = 'create through the web app'
-const LIST = 'list through the web app includes the created task'
+const CREATE = 'create through the frontend'
+const LIST = 'list through the frontend includes the created task'
 const BACKEND = 'the backend itself holds the created task'
-const INVALID = 'validation error through the web app'
+const INVALID = 'validation error through the frontend'
 
 test('a working pair passes every check', async () => {
   assert.deepEqual(await results(), {})
@@ -100,7 +100,7 @@ test('a task the backend never received fails', async () => {
   assert.deepEqual(Object.keys(failed), [BACKEND])
 })
 
-test('the web app answering while the backend is down fails every check', async () => {
+test('the frontend answering while the backend is down fails every check', async () => {
   const down = () => [503, { success: false, statusCode: 503, message: 'Backend unavailable', error: 'Service Unavailable' }]
   const failed = await results({ create: down, list: down, read: down, invalid: down })
   assert.deepEqual(Object.keys(failed), [CREATE, LIST, BACKEND, INVALID])
@@ -108,7 +108,7 @@ test('the web app answering while the backend is down fails every check', async 
 })
 
 test('changed fields, a numeric id, an HTML page, and a redirect fail the create check', async () => {
-  const task = { id: 'a', title: 'x', description: 'web to backend', priority: 10, status: 'PENDING', createdAt: '', updatedAt: '' }
+  const task = { id: 'a', title: 'x', description: 'frontend to backend', priority: 10, status: 'PENDING', createdAt: '', updatedAt: '' }
   const answers = {
     'snake case field': (input) => [201, { success: true, data: { ...task, ...input, createdAt: undefined, created_at: '' } }],
     'numeric id': (input) => [201, { success: true, data: { ...task, ...input, id: 1 } }],
@@ -120,8 +120,9 @@ test('changed fields, a numeric id, an HTML page, and a redirect fail the create
   for (const [label, create] of Object.entries(answers)) assert.ok((await results({ create }))[CREATE], label)
 })
 
-const script = (code) => [process.execPath, '-e', code]
-const readyThen = (onStop) => script(`process.on('SIGTERM', () => { ${onStop} }); setInterval(() => {}, 1000); console.log(${JSON.stringify(READY_LINE)})`)
+const shared = new URL('../conformance/shared.mjs', import.meta.url).href
+const script = (code) => [process.execPath, '--input-type=module', '-e', `import { cli } from ${JSON.stringify(shared)}; ${code}`]
+const readyThen = (onStop) => script(`process.on('SIGTERM', () => { ${onStop} }); setInterval(() => {}, 1000); cli.info(${JSON.stringify(READY_LINE)})`)
 const quiet = { write: () => {} }
 
 test('withPair runs the checks once ready and stops the pair', async () => {
@@ -132,8 +133,10 @@ test('withPair runs the checks once ready and stops the pair', async () => {
 
 test('withPair fails when a check fails, and still stops the pair', async () => {
   let log = ''
-  const failing = () => runChecks([['broken', async () => assert.fail('broken')]])
-  await assert.rejects(withPair(readyThen("console.log('stopped'); process.exit(0)"), failing, { write: (s) => { log += s } }), /1 of 1 checks failed/)
+  const failures = []
+  const failing = () => runChecks([['broken', async () => assert.fail('broken')]], { error: (message) => failures.push(message) })
+  await assert.rejects(withPair(readyThen("cli.info('stopped'); process.exit(0)"), failing, { write: (s) => { log += s } }), /1 of 1 checks failed/)
+  assert.deepEqual(failures, ['✗ broken: broken'])
   assert.match(log, /stopped/)
 })
 
@@ -146,6 +149,6 @@ test('withPair fails when the pair exits early, never gets ready, or stops badly
 })
 
 test('withPair fails when the pair dies during the checks', async () => {
-  const dies = script(`console.log(${JSON.stringify(READY_LINE)}); setTimeout(() => process.exit(1), 100)`)
+  const dies = script(`cli.info(${JSON.stringify(READY_LINE)}); setTimeout(() => process.exit(1), 100)`)
   await assert.rejects(withPair(dies, () => new Promise(() => {}), quiet), /stopped early \(1\)/)
 })

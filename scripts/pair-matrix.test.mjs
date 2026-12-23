@@ -4,23 +4,22 @@ import { test } from 'node:test'
 import { checkPairMatrix } from './pair-matrix.mjs'
 
 const include = [
-  { web: 'next', backend: 'nest' },
-  { web: 'next', backend: 'django' },
-  { web: 'react-router', backend: 'adonis' },
-  { web: 'react-router', backend: 'fastapi' },
-  { web: 'angular', backend: 'gin' },
-  { web: 'tanstack', backend: 'spring' },
+  { frontend: 'next', backend: 'nest' },
+  { frontend: 'next', backend: 'django' },
+  { frontend: 'react-router', backend: 'fastapi' },
+  { frontend: 'angular', backend: 'gin' },
+  { frontend: 'tanstack', backend: 'spring' },
 ]
 
-test('accepts all six successful pairs in any order', () => {
+test('accepts all five successful pairs in any order', () => {
   checkPairMatrix({ include }, 'success')
   checkPairMatrix({ include: [...include].reverse() }, 'success')
 })
 
 test('rejects missing, duplicate, replaced and excluded pairs despite a green job', () => {
-  const five = include.slice(0, -1)
-  for (const rows of [five, [...five, include[0]], [...five, { web: 'next', backend: 'spring' }]]) {
-    assert.throws(() => checkPairMatrix({ include: rows }, 'success'), /six web and backend pairs/)
+  const partial = include.slice(0, -1)
+  for (const rows of [partial, [...partial, include[0]], [...partial, { frontend: 'next', backend: 'spring' }]]) {
+    assert.throws(() => checkPairMatrix({ include: rows }, 'success'), /five frontend and backend pairs/)
   }
   assert.throws(() => checkPairMatrix({ include, exclude: [include[0]] }, 'success'), /explicit list/)
 })
