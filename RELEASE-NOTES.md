@@ -1,6 +1,8 @@
 # Stack release drafts
 
-**Hold promotion** · These are drafts for independent review. The [quality record](STACK-QUALITY.md) separates the original candidates from the later runtime, dependency and CI changes. Confirm each branch on hosted CI before release.
+**Reviewed candidates** · The [hosted PR checks](STACK-QUALITY.md#starter-promotion) include a scan of each smoke-tested production image. Version tags, publication and deployment remain separate decisions. Verify the rebuilt image digest before rollout.
+
+**Backend documentation** · All five servers support the local Swagger create, read and validation exercise. NestJS now defaults its standalone container to production with documentation disabled. Review environment settings before upgrading.
 
 ### Web hosting cleanup
 

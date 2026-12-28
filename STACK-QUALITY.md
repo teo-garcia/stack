@@ -1,10 +1,29 @@
 # Stack quality review
 
-**28 December 2026 · Review branches · Release on hold**
+**28 December 2026 · Hosted verification · No version tagged**
 
-The earlier release pass approved ten local candidates for the checks performed then. All ten stock production images built and passed smoke checks. All five integration pairs and all three shared consumer suites passed. All nine shared packages remain unchanged. The [subsequent image scans](#runtime-image-review) found fixable high and critical findings. The [TanStack stylesheet check](#runtime-image-review) also reproduced a production 404 on the original image. Keep the follow-ups separate from the ten originals.
+## Starter promotion
 
-The coordinator owns this record. The Phase 3, 4 and 5 branches are on GitHub. See [maintenance](docs/maintenance.md) for the current review branches. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+All 30 PR workflows passed on the reviewed candidates below. Each starter ran CI, Security Scan and Docker Build. The [verification workflow](.github/workflows/reusable-container-verification.yml) scans the smoke-tested image for fixable HIGH and CRITICAL vulnerabilities. The separate tag job rebuilds the image. Check that digest before distributing a release. The earlier [runtime findings](#runtime-image-review) refer to older builds.
+
+| Pull request | Reviewed head |
+| --- | --- |
+| [Gin #34](https://github.com/teo-garcia/gin-template-monolith/pull/34) | `03bba57` |
+| [Spring Boot #21](https://github.com/teo-garcia/spring-template-monolith/pull/21) | `7c004ab` |
+| [Django #41](https://github.com/teo-garcia/django-template-monolith/pull/41) | `3ce71d6` |
+| [FastAPI #42](https://github.com/teo-garcia/fastapi-template-monolith/pull/42) | `5eb00ce` |
+| [NestJS #71](https://github.com/teo-garcia/nest-template-monolith/pull/71) | `403d514` |
+| [Next.js #119](https://github.com/teo-garcia/next-template-fullstack/pull/119) | `96fdfd7` |
+| [React Router #73](https://github.com/teo-garcia/react-router-template-fullstack/pull/73) | `8ff695c` |
+| [TanStack Start #51](https://github.com/teo-garcia/tanstack-template-fullstack/pull/51) | `49eaa99` |
+| [Angular #30](https://github.com/teo-garcia/angular-template-fullstack/pull/30) | `c07b7e0` |
+| [Astro #48](https://github.com/teo-garcia/astro-template-fullstack/pull/48) | `4463381` |
+
+The two independent reviews covered the shared delivery changes and five backend checks. All 38 delivery references use `b826eaf`. The five monoliths use `3ed57d5` for conformance. NestJS now defaults its standalone image to production and checks that both documentation endpoints return 404. Next.js requires a rebase merge. Its resulting tree matched the reviewed revision.
+
+Angular's [neutral comparison](https://github.com/teo-garcia/angular-template-fullstack/runs/161901946708) refers to the retired `trivy-docker` category. The active `trivy-dockerfile` and `trivy-fs` reports both returned zero findings. The runtime scan passed separately. No previous analyses were removed.
+
+**Local adoption** · Fieldnotes uses Next.js and Gin with dedicated PostgreSQL and Redis. Chromium created, edited, filtered and resolved an issue, then verified persistence after reload. Both services logged the same request ID in Loki. Tempo returned a single trace with both services through OpenTelemetry. Prometheus scraped both apps and Grafana displayed both log entries for the saved ID. The monitoring configuration is a local copy. The archived repository and nine shared packages are unchanged.
 
 ## Swagger parity
 

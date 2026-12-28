@@ -1,6 +1,6 @@
 # Keeping Stack maintainable
 
-**Phase 5 review branches · Release on hold · 28 December 2026**
+**Phase 5 · Hosted verification · 28 December 2026**
 
 ## Resume here
 
@@ -10,20 +10,20 @@
 
 **Phase 3** · [Measurements and verification](../STACK-QUALITY.md#phase-3-simplification) cover checkout, setup, feedback time, runner minutes, retries and dependency fixes. Stack uses shallow starter clones on Actions. Five frontend jobs defer Chromium until static checks pass. The six Node security jobs validate frozen lockfiles without installing the dependency tree. Regular CI retains full installs and all coverage checks. The three shared consumer suites and five pairs remain required.
 
-**Phase 4** · [Local verification](../STACK-QUALITY.md#phase-4-alignment) covers five rejected-update and recovery rehearsals, four keyboard journeys through real outages and Astro without JavaScript. Stack and Astro have `stack/phase-4` review branches based on the Phase 3 review commits. The other nine starters have no Phase 4 changes.
+**Phase 4** · [Local verification](../STACK-QUALITY.md#phase-4-alignment) covers five rejected-update and recovery rehearsals, four keyboard journeys through real outages and Astro without JavaScript. Stack and Astro carry the Phase 4 changes.
 
-**Phase 5** · [Embrace the ecosystem](../STACK-QUALITY.md#phase-5-ecosystem-review) compares all ten starters. Stack, NestJS and Angular have `stack/phase-5` review branches. Nest uses framework error grouping and keeps strict field validation. Angular uses stable Query hydration and a live browser health check. Keep the other eight [tool choices](../STACK-QUALITY.md#choosing-an-opinionated-starting-point).
+**Phase 5** · [Embrace the ecosystem](../STACK-QUALITY.md#phase-5-ecosystem-review) compares all ten starters. Nest uses framework error grouping and keeps strict field validation. Angular uses stable Query hydration and a live browser health check. Keep the other eight [tool choices](../STACK-QUALITY.md#choosing-an-opinionated-starting-point).
 
-**Try the review branches** · Use `stack/portable-web` for Stack and the five frontends, `stack/phase-5` for NestJS and `stack/phase-3` for the other four monoliths. The [catalog launcher](../README.md) uses the checked-out branches. Install the starter dependencies first.
+**Promotion** · [Ten reviewed PRs](../STACK-QUALITY.md#starter-promotion) passed 30 hosted workflows. The five monoliths now exercise rejected edits and Swagger on the reviewed Stack action. Use the linked PRs to check the merge state. The Stack matrix checks out each default branch, so confirm the selected revisions before using a run as release evidence.
+
+**Try a pair** · The [catalog launcher](../README.md) uses the checked-out branches. Install the starter dependencies first.
 
 1. Run `node scripts/pair-check.mjs angular nest` from Stack. It writes a sample task, checks validation and stops the services.
 2. Run `node scripts/dev.mjs angular nest`. In [Swagger UI](http://localhost:3001/docs), open `POST /api/v1/tasks`, choose **Try it out** and **Execute**. Paste the returned `data.id` into `GET /api/v1/tasks/{id}`. Try a title of three spaces to see the 422 response. Read the list through the [frontend proxy](http://localhost:3000/api/v1/tasks). The home page shows app health.
 3. Press Ctrl+C and run `node scripts/dev.mjs next nest`. Open the proxy again to see the same task through Next.js. Each backend has its own development volumes.
 4. Stop the pair before running Astro separately with `pnpm --dir astro-template-fullstack dev`. Disable JavaScript and reload to check the static content.
 
-**Next decision** · Review [Swagger parity](../STACK-QUALITY.md#swagger-parity), the [web cleanup](../STACK-QUALITY.md#web-hosting-cleanup) and Phase 4 and 5 changes before promotion. Land the five backend changes before enabling Stack’s [browser check](../STANDARDS.md#verification) against default branches. Once the new Stack action is approved, update the five monolith pins and verify hosted CI. Start release review with Spring Boot’s runtime dependencies and TanStack’s stylesheet correction. Verify downstream production commands without npm or npx. Monitor the remaining Astro and Debian findings. Rebuild and rescan the selected revisions.
-
-**Waiting on** · The 30 successful hosted checks cover the original main commits. Branch pushes alone do not trigger the PR checks. Opening PRs requires approval. Use matched runner data before claiming hosted savings. The [tagged upgrade rehearsal](../ROADMAP.md) still needs a Next.js tag containing `e69b6fa` and a matching approved API.
+**Next decision** · Review the five hosted pairs and three shared consumer suites before tagging. Check downstream Node launch commands and the actual publication digest. No tags, publishing or deployments are authorized by PR promotion. Keep the [tagged upgrade rehearsal](../ROADMAP.md) open until a Next.js tag contains `e69b6fa` and a matching API is approved.
 
 **Next family** · **Phase 6 · Restore Mobile** starts with Expo when a real project needs it and reactivation is approved. First assess the retired workflow references, the override inventory and the cost of fast checks versus native runs. **Phase 7 · Restore Microservices** follows separately. Both families remain Inactive.
 
