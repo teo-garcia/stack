@@ -6,6 +6,16 @@ The earlier release pass approved ten local candidates for the checks performed 
 
 The coordinator owns this record. The Phase 3, 4 and 5 branches are on GitHub. See [maintenance](docs/maintenance.md) for the current review branches. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
 
+## Swagger parity
+
+Gin `8b4a0b3`, Spring Boot `d31128f`, Django `11c26f6`, FastAPI `b7037c2` and NestJS `ca19db1` serve Swagger UI locally. The original Gin viewer could not execute a request. Spring Boot wrapped the UI configuration in the API success envelope, leaving the page without a definition. The new [Chromium check](conformance/backend/swagger.mjs) caught both failures.
+
+All five passed 19 HTTP checks each against isolated PostgreSQL and Redis. Chromium submitted the same example, fetched the saved ID and matched the documented whitespace-title error with outside requests blocked. With `DOCS_ENABLED=false`, documentation and schema routes returned 404 while liveness and task reads returned 200. The copied development examples leave documentation off in production Compose. FastAPI’s optional ReDoc page still uses a CDN.
+
+The five pairs passed the four proxy and persistence checks plus Swagger on alternate ports while an existing pair stayed online. An older Next.js standalone build returned mismatched request IDs. Both Next.js pairs passed with a clean install of `c87a570` in development and after rebuilding standalone. The other pairs used existing frontend builds.
+
+The five starter checks and ten Trivy filesystem and Dockerfile scans passed. NestJS passed 92 tests with 80.19% line coverage. The FastAPI shared consumer passed 76 tests with 90.86% coverage. Stack passed 75 tests, delivery and the pair matrix. The CI matrix checks out default branches, so promote the five starters before the Stack browser check. Hosted verification remains pending.
+
 ## Web hosting cleanup
 
 All five frontends passed `pnpm check` on `stack/portable-web`. Stack passed 73 tests, governance, delivery and the pair matrix check. Astro’s pre-push formatter passed with all 39 local hosting files unchanged. Next.js, TanStack Start and React Router drop provider-specific deployment files. React Router also removes the preset, hoisting settings and the scoped parser override. The historical dependency trials below refer to earlier branches.

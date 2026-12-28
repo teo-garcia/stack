@@ -31,6 +31,8 @@ Prefer the framework’s integrated tools before adding dependencies. Recommend 
 
 ### Monoliths
 
+- Enable interactive Swagger UI at `/docs` and the OpenAPI document at `/openapi.json` in the quick start. Serve Swagger assets locally and send requests to the serving origin by default. In production both routes default to off. `DOCS_ENABLED` controls both, including any alternative documentation route.
+- Show a runnable `POST /api/v1/tasks` example with the wrapped `201` response and a blank-title `422` with field errors. In Chromium, submit the example, read the saved task by ID and try the invalid title. Keep each framework’s schema generator independent.
 - Keep one understandable module with a versioned API, validation, predictable errors, pagination and persistence. Compare generated client assumptions with the running API. After a rejected update, read the record back and verify the original values. Exercise transaction rollback when a feature writes several records atomically.
 - Verify migrations on an empty PostgreSQL database and repeat the apply for schema or release changes. The second pass should find nothing pending. Exercise dependency loss, readiness and recovery separately from shutdown. Verify a bounded stop and resource cleanup when changing lifecycle behavior. Test in-flight draining where promised.
 - For a recovery rehearsal, restore into a separate database, compare known data through the application and verify the previous release against a compatible schema. Document incompatible upgrades separately. A no-op migration rerun does not prove restore or rollback.
@@ -56,6 +58,8 @@ A starter change goes through its own repository. It needs no Stack PR. Stack us
 Run `node --test scripts/*.test.mjs conformance/{governance/workflows,delivery/check,backend/run}.test.mjs` with Node 24 and a shell that supports brace expansion. Run `node conformance/delivery/check.mjs` after cloning the ten starters. The delivery checks verify the read-only build, shared security policy and tag-only release boundaries.
 
 The tested combinations are Next.js with NestJS and Django, React Router with FastAPI, TanStack Start with Spring Boot, and Angular with Gin. Use `node scripts/pair-check.mjs next nest` after installing the pair. This checks creation and listing through the frontend, a direct read, request correlation and a rejected request. It writes test data and stops the local services.
+
+The five CI pairs also exercise Swagger UI. To include this locally, install Chromium once with `pnpm --dir next-template-fullstack exec playwright install --only-shell chromium` and run `node scripts/pair-check.mjs next nest --swagger`. Use the selected frontend’s directory for Playwright. The browser blocks external requests during the check.
 
 ## Shared releases
 

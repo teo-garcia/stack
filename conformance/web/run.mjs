@@ -19,7 +19,7 @@ const healthyResponse = () => ({
   version: 'conformance',
 })
 
-const loadPlaywright = (workspace) => {
+export const loadPlaywright = (workspace) => {
   const require = createRequire(path.join(workspace, 'package.json'))
 
   try {
