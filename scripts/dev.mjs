@@ -71,14 +71,23 @@ export function parseEnvFile(text) {
 }
 
 // Backend settings = the repository's own .env.example, moved onto the dev ports.
-export function buildBackendEnv(name, example) {
+export function buildBackendEnv(name, example, overrides = {}) {
   const b = BACKENDS[name]
   const own = example.PORT
-  const env = { ...example, ...b.extra, PORT: String(API_PORT), DATABASE_PORT: String(DB_PORT), REDIS_PORT: String(REDIS_PORT) }
+  // A starter may still have a standalone server URL in its local .env.
+  // Keep the docs pointed at this pair when the example omits the override.
+  const env = {
+    ...example, ...b.extra,
+    DOCS_ENABLED: overrides.DOCS_ENABLED ?? example.DOCS_ENABLED ?? 'true',
+    PORT: String(API_PORT), DATABASE_PORT: String(DB_PORT), REDIS_PORT: String(REDIS_PORT),
+  }
   for (const k of b.urlVars) {
     if (env[k] === undefined) continue
     env[k] = env[k].replace(':5432', `:${DB_PORT}`).replace(':6379', `:${REDIS_PORT}`)
     if (own) env[k] = env[k].replace(`:${own}`, `:${API_PORT}`)
+  }
+  if (b.urlVars.includes('OPENAPI_SERVER_URL')) {
+    env.OPENAPI_SERVER_URL = overrides.OPENAPI_SERVER_URL ?? env.OPENAPI_SERVER_URL ?? '/'
   }
   return env
 }
@@ -263,7 +272,7 @@ export async function main(argv) {
     if (existsSync(f)) example = parseEnvFile(readFileSync(f, 'utf8'))
     else problems.push(`${backendDir(backend)}/.env.example is missing; cannot derive the settings.`)
   }
-  const apiEnv = { ...process.env, ...buildBackendEnv(backend, example) }
+  const apiEnv = { ...process.env, ...buildBackendEnv(backend, example, process.env) }
   const project = `templates-dev-${backend}`
   if (!problems.length) problems.push(...containerConflicts(project, apiEnv, apiDir))
   if (problems.length) {
@@ -331,7 +340,8 @@ export async function main(argv) {
   const frontendUrl = `http://localhost:${FRONTEND_PORT}`
   const err = await waitHttp(`${apiUrl}/health/ready`, procs, 240000) ?? await waitHttp(`${frontendUrl}/api/health`, procs, 240000)
   if (err && !stopping) { cli.error(err); exitCode = 1; await stopAll('startup failed') }
-  if (!stopping) cli.info(`\n${READY_LINE}\n  backend   ${apiUrl}\n  docs      ${apiUrl}/docs\n\n  Ctrl-C stops both and the databases (data is kept).\n`)
+  const docs = apiEnv.DOCS_ENABLED === 'true' ? `${apiUrl}/docs` : 'disabled'
+  if (!stopping) cli.info(`\n${READY_LINE}\n  backend   ${apiUrl}\n  docs      ${docs}\n\n  Ctrl-C stops both and the databases (data is kept).\n`)
 
   await finished
   return exitCode

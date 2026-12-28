@@ -50,6 +50,12 @@ const create = async (baseUrl, body) => {
 
 const taskUrl = (id) => `${tasksPath}/${id}`
 
+const readTask = async (baseUrl, id) => {
+  const response = await request(baseUrl, taskUrl(id))
+  assert.equal(response.status, 200, 'saved task must remain readable')
+  return (await readJson(response)).data
+}
+
 // One shape everywhere, so a form can show each message beside its field.
 export const assertValidationError = async (response, field, label) => {
   const body = await assertError(response, 422, label)
@@ -102,9 +108,7 @@ export const behaviorChecks = (baseUrl) => [
 
       const cleared = await send(baseUrl, 'PATCH', taskUrl(task.id), { description: null })
       assert.equal(cleared.status, 200, 'PATCH with description null must clear it')
-      const read = await request(baseUrl, taskUrl(task.id))
-      assert.equal(read.status, 200)
-      assert.equal((await readJson(read)).data.description, null, 'a cleared description must read back as null')
+      assert.equal((await readTask(baseUrl, task.id)).description, null, 'a cleared description must read back as null')
 
       const removed = await send(baseUrl, 'DELETE', taskUrl(task.id))
       assert.equal(removed.status, 204)
@@ -135,12 +139,24 @@ export const behaviorChecks = (baseUrl) => [
       for (const [label, [field, body]] of Object.entries(invalidTasks)) {
         await assertValidationError(await send(baseUrl, 'POST', tasksPath, body), field, label)
       }
-      const { id } = await create(baseUrl, { title: 'Invalid changes' })
-      for (const [field, value] of [['title', ' '], ['title', null], ['status', 'nope'], ['unexpected', true]]) {
-        const label = `PATCH ${field} ${JSON.stringify(value)}`
-        await assertValidationError(await send(baseUrl, 'PATCH', taskUrl(id), { [field]: value }), field, label)
+      const { id } = await create(baseUrl, { title: 'Invalid changes', description: 'kept', priority: 3 })
+      try {
+        const saved = await readTask(baseUrl, id)
+        assert.deepEqual(Object.keys(saved).sort(), taskFields)
+        for (const [field, changes] of [
+          ['title', { title: ' ' }],
+          ['title', { title: null }],
+          ['status', { status: 'nope' }],
+          ['unexpected', { unexpected: true }],
+          ['title', { priority: 7, title: ' ' }],
+        ]) {
+          const label = `PATCH ${JSON.stringify(changes)}`
+          await assertValidationError(await send(baseUrl, 'PATCH', taskUrl(id), changes), field, label)
+          assert.deepEqual(await readTask(baseUrl, id), saved, `${label}: rejected PATCH must leave the task unchanged`)
+        }
+      } finally {
+        await send(baseUrl, 'DELETE', taskUrl(id))
       }
-      await send(baseUrl, 'DELETE', taskUrl(id))
       await assertError(await send(baseUrl, 'POST', tasksPath, '{"title":'), 400, 'malformed JSON')
       await assertError(
         await send(baseUrl, 'POST', tasksPath, 'title=a', { 'content-type': 'text/plain' }),

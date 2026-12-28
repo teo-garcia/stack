@@ -43,7 +43,8 @@ Versioned separately. Check other consumers before changing a package’s suppor
 
 Historical references only. Actions are disabled and these repositories are outside routine checks and updates.
 
-- Starters — [Adonis](https://github.com/teo-garcia/adonis-template-monolith), [Expo](https://github.com/teo-garcia/expo-template-mobile), [Laravel Go](https://github.com/teo-garcia/laravel-go-template-monolith)
-- Services — [NestJS](https://github.com/teo-garcia/nest-template-microservice), [FastAPI](https://github.com/teo-garcia/fastapi-template-microservice), [Spring Boot](https://github.com/teo-garcia/spring-template-microservice), [orchestration](https://github.com/teo-garcia/microservices-template-stack)
+- Starters — [Adonis](https://github.com/teo-garcia/adonis-template-monolith), [Laravel Go](https://github.com/teo-garcia/laravel-go-template-monolith)
+- Mobile — [Expo](https://github.com/teo-garcia/expo-template-mobile)
+- Microservices — [NestJS](https://github.com/teo-garcia/nest-template-microservice), [FastAPI](https://github.com/teo-garcia/fastapi-template-microservice), [Spring Boot](https://github.com/teo-garcia/spring-template-microservice), [orchestration](https://github.com/teo-garcia/microservices-template-stack)
 - Infrastructure — [Observability](https://github.com/teo-garcia/observability-template-stack), [Terraform](https://github.com/teo-garcia/terraform-template-baseline), [Helm](https://github.com/teo-garcia/helm-template-baseline)
 - Earlier libraries — [Python core](https://github.com/teo-garcia/python-core), [React Native](https://github.com/teo-garcia/react-native-shared), [React](https://github.com/teo-garcia/react-shared), [TypeScript core](https://github.com/teo-garcia/ts-core)

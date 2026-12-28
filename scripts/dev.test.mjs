@@ -36,6 +36,21 @@ test('buildBackendEnv moves ports and URLs onto the dev ports', () => {
   assert.equal(env.OPENAPI_SERVER_URL, `http://localhost:${API_PORT}`)
 })
 
+test('local pairs enable Swagger and use the serving origin without an explicit URL', () => {
+  for (const name of BACKEND_NAMES) {
+    const env = buildBackendEnv(name, {})
+    assert.equal(env.DOCS_ENABLED, 'true')
+    if (['spring', 'gin', 'nest'].includes(name)) assert.equal(env.OPENAPI_SERVER_URL, '/')
+  }
+})
+
+test('the launcher respects explicit documentation overrides', () => {
+  const options = { DOCS_ENABLED: 'false', OPENAPI_SERVER_URL: 'https://api.example.com' }
+  const env = buildBackendEnv('nest', { DOCS_ENABLED: 'true' }, options)
+  assert.equal(env.DOCS_ENABLED, 'false')
+  assert.equal(env.OPENAPI_SERVER_URL, options.OPENAPI_SERVER_URL)
+})
+
 test('only catalog backends are offered and each has runtime settings', () => {
   assert.deepEqual(Object.keys(BACKENDS).sort(), [...BACKEND_NAMES].sort())
   assert.match(parseArgs(['__proto__', 'nest']).error, /Unknown frontend/)

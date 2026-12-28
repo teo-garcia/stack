@@ -39,7 +39,9 @@ export function missingClones(args, root) {
 
 if (import.meta.main ?? (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const root = resolve(import.meta.dirname, '..')
+  // Actions only checks the current tree. Developers keep the full history.
+  const depth = process.env.GITHUB_ACTIONS === 'true' ? ['--depth=1'] : []
   for (const dir of missingClones(process.argv.slice(2), root)) {
-    execFileSync('git', ['clone', `https://github.com/teo-garcia/${dir}.git`, dir], { cwd: root, stdio: 'inherit' })
+    execFileSync('git', ['clone', ...depth, `https://github.com/teo-garcia/${dir}.git`, dir], { cwd: root, stdio: 'inherit' })
   }
 }

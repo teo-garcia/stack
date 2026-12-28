@@ -48,22 +48,33 @@ test('CLI clones an independent repository and preserves local work on rerun', (
   t.after(() => rmSync(root, { recursive: true }))
   const repo = 'astro-template-fullstack'
   const origin = `https://github.com/teo-garcia/${repo}.git`
-  const local = join(root, 'origin.git')
-  execFileSync('git', ['init', '--quiet', '--bare', local])
-  const script = join(root, 'scripts', 'checkout.mjs')
-  mkdirSync(join(root, 'scripts'))
-  copyFileSync(new URL('./checkout.mjs', import.meta.url), script)
-  symlinkSync(script, join(root, 'checkout.mjs'))
+  const local = join(root, 'origin')
+  execFileSync('git', ['init', '--quiet', local])
+  for (const message of ['first', 'second']) {
+    execFileSync('git', ['-C', local, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.org',
+      'commit', '--no-gpg-sign', '--allow-empty', '-qm', message])
+  }
   // Redirect the exact HTTPS URL to a local fixture and block network transports.
   const env = {
     ...process.env, GIT_ALLOW_PROTOCOL: 'file', GIT_CONFIG_COUNT: '1',
     GIT_CONFIG_KEY_0: `url.${pathToFileURL(local).href}.insteadOf`, GIT_CONFIG_VALUE_0: origin,
   }
-  const run = () => execFileSync(process.execPath, [join(root, 'checkout.mjs'), 'astro'], { env, stdio: 'pipe' })
-  run()
-  const work = join(root, repo, 'local.txt')
-  writeFileSync(work, 'local edit')
-  run()
-  assert.equal(readFileSync(work, 'utf8'), 'local edit')
-  assert.equal(execFileSync('git', ['-C', join(root, repo), 'config', '--local', 'remote.origin.url'], { encoding: 'utf8' }).trim(), origin)
+  for (const [actions, count] of [['false', '2'], ['true', '1']]) {
+    const dir = join(root, actions)
+    const script = join(dir, 'scripts', 'checkout.mjs')
+    mkdirSync(join(dir, 'scripts'), { recursive: true })
+    copyFileSync(new URL('./checkout.mjs', import.meta.url), script)
+    symlinkSync(script, join(dir, 'checkout.mjs'))
+    const run = () => execFileSync(process.execPath, [join(dir, 'checkout.mjs'), 'astro'], {
+      env: { ...env, GITHUB_ACTIONS: actions }, stdio: 'pipe',
+    })
+    run()
+    const work = join(dir, repo, 'local.txt')
+    writeFileSync(work, 'local edit')
+    run()
+    assert.equal(readFileSync(work, 'utf8'), 'local edit')
+    const git = (...args) => execFileSync('git', ['-C', join(dir, repo), ...args], { encoding: 'utf8' }).trim()
+    assert.equal(git('config', '--local', 'remote.origin.url'), origin)
+    assert.equal(git('rev-list', '--count', 'HEAD'), count)
+  }
 })

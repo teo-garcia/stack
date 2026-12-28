@@ -110,7 +110,26 @@ jobs:
         with:
           load: true
           push: false
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: \${{ env.LOCAL_IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
 `;
+
+test("rejects missing, misdirected or advisory-only runtime scans", () => {
+  for (const broken of [
+    containerFixture.split("      - uses: aquasecurity/")[0],
+    containerFixture.replace("env.LOCAL_IMAGE", "env.OTHER_IMAGE"),
+    containerFixture.replace('exit-code: "1"', 'exit-code: "0"'),
+    containerFixture + "        continue-on-error: true\n",
+  ]) {
+    assert.throws(() => assertReadOnlyContainerWorkflow(broken));
+  }
+});
 
 test("accepts an immutable read-only container workflow", () => {
   assert.doesNotThrow(() => assertReadOnlyContainerWorkflow(containerFixture));

@@ -261,8 +261,11 @@ jobs:
         if: matrix.backend == 'fastapi' || matrix.backend == 'django'
         run: uv sync --frozen --directory "$API_DIR"
 
-      - name: Check the pair through the frontend
-        run: node scripts/pair-check.mjs "${{ matrix.frontend }}" "${{ matrix.backend }}"
+      - name: Install Chromium for Swagger UI
+        run: pnpm --dir "$FRONTEND_DIR" exec playwright install --with-deps --only-shell chromium
+
+      - name: Check the pair through the frontend and Swagger UI
+        run: node scripts/pair-check.mjs "${{ matrix.frontend }}" "${{ matrix.backend }}" --swagger
 
   # One stable name for all pairs: fails when any pair failed, was cancelled, or was skipped.
   frontend-backend:

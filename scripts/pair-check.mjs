@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Start a frontend + backend pair with dev.mjs and prove they work together through the frontend
 // app's own /api/v1, then stop everything.
-//   node scripts/pair-check.mjs <frontend> <backend>      e.g. node scripts/pair-check.mjs next nest
+//   node scripts/pair-check.mjs <frontend> <backend> [--swagger]
 // Exits 0 only when every check passed and the pair stopped cleanly.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -10,7 +10,9 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { assertValidationError, taskFields } from '../conformance/backend/behavior.mjs'
+import { checkSwagger } from '../conformance/backend/swagger.mjs'
 import { cli, request, runChecks } from '../conformance/shared.mjs'
+import { frontendDir } from './checkout.mjs'
 import { API_PORT, READY_LINE, FRONTEND_PORT, parseArgs } from './dev.mjs'
 
 const TASKS = '/api/v1/tasks'
@@ -145,15 +147,21 @@ export async function withPair(command, check, { startTimeout = START_TIMEOUT, s
 }
 
 async function main(argv) {
-  const parsed = parseArgs(argv)
-  if (parsed.help) { cli.info('Usage: node scripts/pair-check.mjs <frontend> <backend>   (same names as scripts/dev.mjs)'); return 0 }
+  const swagger = argv.at(-1) === '--swagger'
+  const parsed = parseArgs(swagger ? argv.slice(0, -1) : argv)
+  if (parsed.help) { cli.info('Usage: node scripts/pair-check.mjs <frontend> <backend> [--swagger]'); return 0 }
   if (parsed.error) { cli.error(parsed.error); return 2 }
   const name = `${parsed.frontend} + ${parsed.backend}`
   const dev = fileURLToPath(new URL('./dev.mjs', import.meta.url))
   const started = Date.now()
   try {
-    await withPair([process.execPath, dev, parsed.frontend, parsed.backend], () =>
-      runChecks(pairChecks(`http://localhost:${FRONTEND_PORT}`, `http://localhost:${API_PORT}`)))
+    const api = `http://localhost:${API_PORT}`
+    const checks = pairChecks(`http://localhost:${FRONTEND_PORT}`, api)
+    if (swagger) {
+      const workspace = resolve(import.meta.dirname, '..', frontendDir(parsed.frontend))
+      checks.push(['create, read and reject a task in Swagger UI', () => checkSwagger(api, workspace)])
+    }
+    await withPair([process.execPath, dev, parsed.frontend, parsed.backend], () => runChecks(checks))
   } catch (error) {
     cli.error(`\nFAILED ${name}: ${error.message}`)
     return 1
