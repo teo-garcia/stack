@@ -5,10 +5,10 @@
 ## Release follow-ups
 
 1. **Review [production fixes](STACK-QUALITY.md#runtime-image-review) before promotion.** Prioritize Spring Boot’s critical findings and the missing TanStack stylesheet. Check Alpine package versions on rebuild and confirm consumers can run without npm and npx in Node production containers. Keep changes independent.
-2. **Review [dependency fixes](STACK-QUALITY.md#dependency-trials) separately.** Recheck the NestJS telemetry and React Router deployment paths on the proposed release revisions. Remove the scoped AJV override when the Vercel parser permits it. Follow compatible SVGO updates with asset checks.
+2. **Review [dependency fixes](STACK-QUALITY.md#dependency-trials) separately.** Recheck NestJS telemetry and [React Router’s standalone server](STACK-QUALITY.md#web-hosting-cleanup) on the proposed release revisions. Follow compatible SVGO updates with asset checks.
 3. **Rehearse the next tagged upgrade.** When a Next.js tag includes `e69b6fa`, rerun Dispatch against the matching approved API version. Compare request IDs in headers, bodies and logs after restoring the backup.
 4. **Check Phase 3 on equivalent runners.** Measure [checkout, failure feedback and audit setup](STACK-QUALITY.md#phase-3-simplification) on the review branches. Preserve the existing gates. Continue tracking Gin checks, NestJS migration builds and Angular coverage.
-5. **Roll out [Phase 4](STACK-QUALITY.md#phase-4-alignment) after review.** Publish Stack before updating the five backend action pins. Verify the rejected-update check in each monolith’s CI. Review Astro’s static output independently.
+5. **Roll out [Phase 4](STACK-QUALITY.md#phase-4-alignment) after review.** Approve the Stack action revision before updating the five backend pins. Verify the rejected-update check in each monolith’s CI. Review Astro’s static output independently.
 6. **Review [Phase 5](STACK-QUALITY.md#phase-5-ecosystem-review) independently.** Verify the NestJS 422 responses and Angular server hydration on the candidate branches. Keep the remaining eight starter choices. Reproduce the Spring Boot rate limiter rollover under concurrency before deciding on a change.
 
 **Restore Mobile** and **Restore Microservices** remain separate future goals. See the [reactivation criteria](docs/maintenance.md#inactive-families).

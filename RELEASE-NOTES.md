@@ -2,12 +2,16 @@
 
 **Hold promotion** · These are drafts for independent review. The [quality record](STACK-QUALITY.md) separates the original candidates from the later runtime, dependency and CI changes. Confirm each branch on hosted CI before release.
 
-### Local Phase 5 follow-ups
+### Web hosting cleanup
+
+The five web starters exclude local hosting output from version control, lint and Docker build contexts. Next.js, React Router and TanStack Start no longer ship hosting platform configuration. React Router uses its Node server directly. Reinstall with the frozen lockfile. Projects serving static assets separately should apply the same security headers at that boundary. Check any connected deployment automation before upgrading.
+
+### Phase 5 follow-ups
 
 - **NestJS** · Nest now groups validation messages by field. Existing 422 responses, including nested paths and unknown-field errors, stay compatible. Review custom parameter decorators, Date and Buffer if an adopted application validates those types through this pipe.
 - **Angular** · Replace the experimental Query adapter with the stable adapter and its devtools package. Run `pnpm install --frozen-lockfile` and update any custom imports using the [migration guide](https://tanstack.com/query/latest/docs/framework/angular/guides/migrating-from-experimental). Successful task queries now transfer to the browser during hydration. Health still refreshes on the client.
 
-### Local Phase 4 follow-ups
+### Phase 4 follow-ups
 
 - **Stack** · The backend contract now verifies that a rejected update leaves all seven stored fields unchanged, including when a valid change accompanies a rejected field. Consumers need the updated action revision.
 - **Astro** · The static page remains usable without JavaScript. The theme and health controls share a single island and appear after hydration. The theme preference still applies before the controls load.
@@ -18,7 +22,7 @@
 - **Angular, Next.js, React Router, TanStack Start and NestJS** · Production images refresh Alpine packages and omit npm and npx from the runtime filesystem. Check custom commands and use the direct Node entrypoint. Build stages retain their tools.
 - **Gin and Spring Boot** · Production images refresh Alpine packages. Spring Boot also updates managed Tomcat and Jackson versions. Revisit these overrides at the next parent update.
 - **TanStack Start** · Let the route manifest supply the stylesheet link. Check the CSS response in the existing container smoke test.
-- **NestJS and React Router** · Update the Nest CLI and OpenTelemetry packages together. React Router limits its AJV override to the affected Vercel parser version. Reassess it when that parser changes.
+- **NestJS and React Router** · Update the Nest CLI and OpenTelemetry packages together. The Phase 3 parser override is superseded by the web hosting cleanup.
 
 The sections below describe the original changes and their checks. Include the applicable follow-ups above when drafting each repository’s release note. No version has been selected.
 

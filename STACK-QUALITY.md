@@ -4,13 +4,21 @@
 
 The earlier release pass approved ten local candidates for the checks performed then. All ten stock production images built and passed smoke checks. All five integration pairs and all three shared consumer suites passed. All nine shared packages remain unchanged. The [subsequent image scans](#runtime-image-review) found fixable high and critical findings. The [TanStack stylesheet check](#runtime-image-review) also reproduced a production 404 on the original image. Keep the follow-ups separate from the ten originals.
 
-The coordinator owns this record. The review branches are `stack/phase-3`. The Phase 4 and 5 follow-ups are local. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+The coordinator owns this record. The Phase 3, 4 and 5 branches are on GitHub. See [maintenance](docs/maintenance.md) for the current review branches. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+
+## Web hosting cleanup
+
+All five frontends passed `pnpm check` on `stack/portable-web`. Stack passed 73 tests, governance, delivery and the pair matrix check. Astro’s pre-push formatter passed with all 39 local hosting files unchanged. Next.js, TanStack Start and React Router drop provider-specific deployment files. React Router also removes the preset, hoisting settings and the scoped parser override. The historical dependency trials below refer to earlier branches.
+
+The standalone React Router server returned all six security headers on a page, a built JavaScript asset, health, a missing page and a 503 from the unconfigured proxy. Its production build, 97 tests, six Chromium cases, three shared web checks, audit and Trivy filesystem and Dockerfile checks passed. Line coverage was 79.26%.
+
+The Angular and NestJS launcher created and listed a task through the proxy, confirmed it persisted on the API and correlated a rejected request. The launcher stopped the services and kept the development volumes.
 
 ## Phase 5 ecosystem review
 
-Local comparisons start at Stack `def7a6f`, Astro `06cc016` and the other nine [Phase 3 revisions](#review-branches). Keep each application independent. The [decision table](#choosing-an-opinionated-starting-point) covers all ten starters. The local `stack/phase-5` branches cover Stack, NestJS `c4636df` and Angular `4a29f4c`. The other eight starters retain their implementations.
+Local comparisons start at Stack `def7a6f`, Astro `06cc016` and the other nine [Phase 3 revisions](#review-branches). Keep each application independent. The [decision table](#choosing-an-opinionated-starting-point) covers all ten starters. The `stack/phase-5` branches cover Stack, NestJS `c4636df` and Angular `4a29f4c`. The other eight starters retain their implementations.
 
-Independent standards and whole-goal reviews approved these local decisions. All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared repositories were clean at their recorded revisions. This phase reran the two affected pairs. The other three pairs and the three shared consumer suites retain their earlier evidence. Hosted candidate checks, release approval and publication remain pending.
+Independent standards and whole-goal reviews approved these local decisions. All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared repositories were clean at their recorded revisions. This phase reran the two affected pairs. The other three pairs and the three shared consumer suites retain their earlier evidence. Hosted candidate checks and release approval remain pending.
 
 ### NestJS validation
 
