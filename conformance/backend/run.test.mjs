@@ -215,6 +215,9 @@ const handle = async (incoming, response) => {
     return fail(400, 'Malformed JSON')
   }
   const field = invalidTaskField(input) ?? (collection && !('title' in input) ? 'title' : undefined)
+  if (id && field && broken('partial update') && 'priority' in input) {
+    state.tasks.get(id).priority = input.priority
+  }
   if (field) return invalid(field)
   if (id) {
     const changes = broken('null clears') && input.description === null ? {} : input
@@ -274,6 +277,7 @@ for (const [defect, message] of Object.entries({
   metrics: /unmatched/,
   'null clears': /read back as null/,
   'numeric id': /id must be a string/,
+  'partial update': /rejected PATCH must leave the task unchanged/,
   proxy: /must not reset the limit/,
   'redis outage': /without Redis/,
   'request IDs': /must be replaced/,
