@@ -14,7 +14,7 @@
 
 **Phase 5** · [Embrace the ecosystem](../STACK-QUALITY.md#phase-5-ecosystem-review) compares all ten starters. Nest uses framework error grouping and keeps strict field validation. Angular uses stable Query hydration and a live browser health check. Keep the other eight [tool choices](../STACK-QUALITY.md#choosing-an-opinionated-starting-point).
 
-**Promotion** · [Ten reviewed PRs](../STACK-QUALITY.md#starter-promotion) passed 30 hosted workflows. The five monoliths now exercise rejected edits and Swagger on the reviewed Stack action. Use the linked PRs to check the merge state. The Stack matrix checks out each default branch, so confirm the selected revisions before using a run as release evidence.
+**Promotion** · [Ten reviewed PRs](../STACK-QUALITY.md#starter-promotion) passed 30 hosted workflows. The five monoliths use the reviewed Stack action to verify rejected edits, Swagger HTML and the OpenAPI schema. Stack’s five pair jobs exercise Swagger in Chromium. Use the linked PRs to check the merge state. The Stack matrix checks out each default branch, so confirm the selected revisions before using a run as release evidence.
 
 **Try a pair** · The [catalog launcher](../README.md) uses the checked-out branches. Install the starter dependencies first.
 

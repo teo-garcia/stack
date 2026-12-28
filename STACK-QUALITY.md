@@ -33,7 +33,7 @@ All five passed 19 HTTP checks each against isolated PostgreSQL and Redis. Chrom
 
 The five pairs passed the four proxy and persistence checks plus Swagger on alternate ports while an existing pair stayed online. An older Next.js standalone build returned mismatched request IDs. Both Next.js pairs passed with a clean install of `c87a570` in development and after rebuilding standalone. The other pairs used existing frontend builds.
 
-The five starter checks and ten Trivy filesystem and Dockerfile scans passed. NestJS passed 92 tests with 80.19% line coverage. The FastAPI shared consumer passed 76 tests with 90.86% coverage. Stack passed 75 tests, delivery and the pair matrix. The CI matrix checks out default branches, so promote the five starters before the Stack browser check. Hosted verification remains pending.
+The five starter checks and ten Trivy filesystem and Dockerfile scans passed. NestJS passed 92 tests with 80.19% line coverage. The FastAPI shared consumer passed 76 tests with 90.86% coverage. Stack passed 75 tests, delivery and the pair matrix. The monoliths subsequently merged before [Stack PR #3](https://github.com/teo-garcia/stack/pull/3) started its browser checks against default branches.
 
 ## Web hosting cleanup
 
@@ -47,7 +47,7 @@ The Angular and NestJS launcher created and listed a task through the proxy, con
 
 Local comparisons start at Stack `def7a6f`, Astro `06cc016` and the other nine [Phase 3 revisions](#review-branches). Keep each application independent. The [decision table](#choosing-an-opinionated-starting-point) covers all ten starters. The `stack/phase-5` branches cover Stack, NestJS `c4636df` and Angular `4a29f4c`. The other eight starters retain their implementations.
 
-Independent standards and whole-goal reviews approved these local decisions. All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared repositories were clean at their recorded revisions. This phase reran the two affected pairs. The other three pairs and the three shared consumer suites retain their earlier evidence. Hosted candidate checks and release approval remain pending.
+Independent standards and whole-goal reviews approved these local decisions. All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared repositories were clean at their recorded revisions. This phase reran the two affected pairs. The other three pairs and the three shared consumer suites retain their earlier evidence. See [starter promotion](#starter-promotion) for the subsequent hosted checks. Version approval remains separate.
 
 ### NestJS validation
 
