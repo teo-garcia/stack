@@ -52,6 +52,13 @@ export const assertReadOnlyContainerWorkflow = (source) => {
   assert.match(source, /run:\s+test -x \.github\/scripts\/container-smoke\.sh/);
   assert.match(source, /push:\s+false/);
   assert.match(source, /load:\s+true/);
+  const scan = source.split(/uses: aquasecurity\/trivy-action@/)[1]?.split(/\n      - /)[0] ?? "";
+  assert.match(scan, /scan-type: image$/m);
+  assert.match(scan, /image-ref: \$\{\{ env\.LOCAL_IMAGE \}\}$/m);
+  assert.match(scan, /scanners: vuln$/m);
+  assert.match(scan, /severity: HIGH,CRITICAL$/m);
+  assert.match(scan, /exit-code: "1"$/m);
+  assert.doesNotMatch(source, /continue-on-error:/);
   assert.doesNotMatch(source, /(packages|attestations|id-token):\s+write/);
   assert.doesNotMatch(source, /push:\s+true/);
 };
