@@ -1,6 +1,6 @@
 # Keeping Stack maintainable
 
-**Phase 4 complete locally · Release on hold · 28 December 2026**
+**Phase 5 complete locally · Release on hold · 28 December 2026**
 
 ## Resume here
 
@@ -12,11 +12,13 @@
 
 **Phase 4** · [Local verification](../STACK-QUALITY.md#phase-4-alignment) covers five rejected-update and recovery rehearsals, four keyboard journeys through real outages and Astro without JavaScript. Stack and Astro have local `stack/phase-4` branches based on the Phase 3 review commits. The other nine starters have no Phase 4 changes.
 
-**Next decision** · Review both sets of changes before promotion. Obtain approval to publish Phase 4. Once Stack’s new action is available, update the five monolith pins and verify hosted CI. Start with Spring Boot’s runtime dependencies and TanStack’s stylesheet correction. Verify that downstream Node production commands need neither npm nor npx. Monitor the remaining Astro and Debian findings. Rebuild and rescan the selected revisions.
+**Phase 5** · [Embrace the ecosystem](../STACK-QUALITY.md#phase-5-ecosystem-review) compares all ten starters. Stack, NestJS and Angular have local `stack/phase-5` branches. Nest uses framework error grouping and keeps strict field validation. Angular uses stable Query hydration and a live browser health check. Keep the other eight [tool choices](../STACK-QUALITY.md#choosing-an-opinionated-starting-point).
+
+**Next decision** · Review the local Phase 4 and 5 changes before promotion. Obtain approval to publish Stack, Astro, NestJS and Angular. Once Stack’s new action is available, update the five monolith pins and verify hosted CI. Start release review with Spring Boot’s runtime dependencies and TanStack’s stylesheet correction. Verify downstream production commands without npm or npx. Monitor the remaining Astro and Debian findings. Rebuild and rescan the selected revisions.
 
 **Waiting on** · The 30 successful hosted checks cover the original main commits. Branch pushes alone do not trigger the PR checks. Opening PRs requires approval. Use matched runner data before claiming hosted savings. The [tagged upgrade rehearsal](../ROADMAP.md) still needs a Next.js tag containing `e69b6fa` and a matching approved API.
 
-**Next family** · **Restore Mobile** starts with Expo when a real project needs it and reactivation is approved. First assess the retired workflow references, the override inventory and the cost of fast checks versus native runs. **Restore Microservices** follows separately. Both families remain Inactive.
+**Next family** · **Phase 6 · Restore Mobile** starts with Expo when a real project needs it and reactivation is approved. First assess the retired workflow references, the override inventory and the cost of fast checks versus native runs. **Phase 7 · Restore Microservices** follows separately. Both families remain Inactive.
 
 > Resume Stack from docs/maintenance.md. Read the linked evidence, check what changed and pick up the first unfinished item. Preserve independent repositories and the nine shared packages. Update this checkpoint with the next action and remaining decisions.
 
@@ -61,8 +63,9 @@ Use planning, implementation, review and verification as separate activities. Au
 2. **Stabilize** · Reconcile the [ten candidates](../RELEASE-NOTES.md) with hosted CI when PRs are approved. Follow the roadmap for the tagged upgrade, dependency fixes and comparable CI measurements. Recheck runtime image scans, Angular cold starts, Django shared configuration and the Go lint deprecation.
 3. **Simplify** · Measure setup time, time to first actionable failure, runner minutes, retries and manual dependency fixes on equivalent revisions. Keep changes that reduce effort without losing coverage, security, five integration pairs or three shared consumer suites.
 4. **Align** · Close verified gaps one repository at a time. Prove each change with a failing case and a passing check. Confirm the starter still works independently.
-5. **Restore Mobile** · Start with Expo. Compare fast PR checks and exports with native runs on relevant changes, scheduled journeys and both platforms before release. Demonstrate repeatable execution, useful failure logs and acceptable cost.
-6. **Restore Microservices** · Start with one broker and NestJS ↔ FastAPI. Add Spring after the shared tests are reliable. Keep per-service checks independent and broader interoperability runs targeted.
-7. **Sustain** · Use existing CI and update reports to identify the next intervention after time away. Remove duplicate work before introducing another tool.
+5. **Embrace the ecosystem** · Compare the same working feature using framework defaults, official tools and maintained integrations. Adopt changes that remove application code and preserve behavior. Verify the affected starter, security gates and connected path. Record reasons to keep the rest.
+6. **Restore Mobile** · Start with Expo. Compare fast PR checks and exports with native runs on relevant changes, scheduled journeys and both platforms before release. Demonstrate repeatable execution, useful failure logs and acceptable cost.
+7. **Restore Microservices** · Start with one broker and NestJS ↔ FastAPI. Add Spring after the shared tests are reliable. Keep per-service checks independent and broader interoperability runs targeted.
+8. **Sustain** · Use existing CI and update reports to identify the next intervention after time away. Remove duplicate work before introducing another tool.
 
 Mobile and Microservices stay Inactive. Restore each family only when a real project needs it, its maintenance is sustainable and reactivation is approved. Ask before support or framework changes, publishing, pushing, opening PRs, merging, deploying externally or destructive work.

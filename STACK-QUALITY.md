@@ -4,7 +4,41 @@
 
 The earlier release pass approved ten local candidates for the checks performed then. All ten stock production images built and passed smoke checks. All five integration pairs and all three shared consumer suites passed. All nine shared packages remain unchanged. The [subsequent image scans](#runtime-image-review) found fixable high and critical findings. The [TanStack stylesheet check](#runtime-image-review) also reproduced a production 404 on the original image. Keep the follow-ups separate from the ten originals.
 
-The coordinator owns this record. The review branches are `stack/phase-3`. The Phase 4 follow-ups are local. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+The coordinator owns this record. The review branches are `stack/phase-3`. The Phase 4 and 5 follow-ups are local. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+
+## Phase 5 ecosystem review
+
+Local comparisons start at Stack `def7a6f`, Astro `06cc016` and the other nine [Phase 3 revisions](#review-branches). Keep each application independent. The [decision table](#choosing-an-opinionated-starting-point) covers all ten starters. The local `stack/phase-5` branches cover Stack, NestJS `c4636df` and Angular `4a29f4c`. The other eight starters retain their implementations.
+
+Independent standards and whole-goal reviews approved these local decisions. All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared repositories were clean at their recorded revisions. This phase reran the two affected pairs. The other three pairs and the three shared consumer suites retain their earlier evidence. Hosted candidate checks, release approval and publication remain pending.
+
+### NestJS validation
+
+The unmodified [Nest validation pipe](https://docs.nestjs.com/techniques/validation) failed both original pipe tests. Grouped messages appear under `message`, and arrays no longer produce the required `body` error. Wrapping just the response still allowed a create or update with an unknown `prototype` field. Rejecting that field early hid other errors in the same request.
+
+Keep the starter’s object check, transformation, whitelist and 422 envelope. Use Nest’s DTO classification and grouped error paths. The revised pipe matched the baseline in 42 task DTO cases, four nested cases and five primitive or repeated query cases. The shipped controllers use string parameters and ordinary DTOs. Check Nest’s default exclusions before adopting Date, Buffer or custom parameter decorators.
+
+Keep explicit PATCH fields. `PartialType` with `skipNullProperties: false` inherited optional decorators and accepted null status and priority. Enabling the [Swagger CLI plugin](https://docs.nestjs.com/openapi/cli-plugin) added a JSON string response to the text metrics endpoint in the compiled document. Keep the current explicit metadata. [Terminus](https://docs.nestjs.com/recipes/terminus) would still require the Redis check and the public readiness mapping. The [throttler](https://docs.nestjs.com/security/rate-limiting) already handles the guard. Keep its ioredis storage for atomic counts and continued service during Redis outages. Revisit cache-manager when an application actually needs a cache.
+
+On `c4636df`, the project check, production build, 41 unit tests, 47 end-to-end tests and all 21 backend checks passed, including PostgreSQL and Redis outages. Sorted OpenAPI output matched the original exactly. Line coverage moved from 306/417 (73.38%) to 288/399 (72.18%). The number of uncovered lines stayed at 111 as grouping moved to Nest. The four Next.js pair assertions passed against the compiled API and Next’s dev server. The audit and both Trivy checks passed.
+
+### Frontend trials
+
+**Angular** · In two HTTP unit tests, [Angular HTTP resources](https://angular.dev/guide/http/http-resource) cancelled a superseded task read, fetched the first page again when revisited and required an explicit reload after a health 503. Matching the existing cache, invalidation and retry behavior would require additional application code.
+
+Follow the [stable Angular Query migration](https://tanstack.com/query/latest/docs/framework/angular/guides/migrating-from-experimental). Create a fresh client per render, remove manual task prefetch and transfer successful queries through Angular hydration. Exclude health from both transfer caches so the browser still checks it live.
+
+Run each production task page three times against a local fixture. Require a server-rendered row and resolved health before launching Chromium. The experimental adapter reached the browser once and repeated the list request. Its second run showed pending health. The third also missed the row. All three stable runs rendered distinct data across requests, made zero browser list requests during hydration and checked health once in the browser. They also exercised cancellation, key reuse, read retry, draft recovery through 422 and 502, and list invalidation after 201. Keep this pilot separate from the stock starter.
+
+Angular passed 41 tests with 84.46% line coverage, its production build, five Chromium smoke cases, all three shared web checks including telemetry, and the four pair assertions against the compiled Gin API. The dependency audit and both Trivy checks passed. Existing peer warnings and the loglevel CommonJS build warning remain. A new hydration test first exposed a missing browser API in the test environment. Both cache tests now select the server platform. The final coverage run leaves the browser devtools callback unexecuted. Baseline line coverage was 84.67%.
+
+**React Router** · A production trial used a streaming loader, fetcher action and the existing upstream proxy with a local fixture. In Chromium at 360 pixels, 422 and 502 kept the draft. Retrying saved one row, revalidated once and survived reload. With a regular browser user agent and the list held open, identity encoding exposed the loading state. Under the existing Brotli compression, the fallback did not appear within five seconds. The route took 118 lines versus 83 in the earlier browser form. It also required extracting a shared response decoder and connecting the route to the existing forwarder. Keep route-owned reads as an option when a page needs server-rendered data.
+
+### Other backend choices
+
+- Django 6.1.4’s Redis cache checks existence and then increments. On isolated Redis 8, start at 2, set a 150 ms expiry and delay the result of the existence check by 350 ms. The built-in cache recreated the counter at 1 without expiry. The installed `django-redis` incremented to 3 atomically and the key expired. The forced delay tests expiry behavior. It cannot establish how often this occurs. Keep `django-ratelimit` for the shared counter and the response headers.
+- Removing Spring Boot’s named Redis template changed string serialization to JDK serialization. A simple constructor substitution produced two candidates for injection by type in a Boot 4.1.1 context. Keep the current independent beans. Review the existing rate limiter’s separate window reset and increment under concurrency before any limiter change. This is a source observation, with no measured incident.
+- With the real FastAPI task router, a stub service, an in-memory SlowAPI counter and a limit of two, 0.136.3 returned 200, 200, 429. Both 0.137.0 and 0.143.5 returned three successes without `X-RateLimit-Remaining`. Keep the supported range and mounted-route test.
 
 ## Phase 4 alignment
 
@@ -564,18 +598,18 @@ These are the initial findings. The Django baseline used the test client with lo
 
 Choose tools that remove manual decisions for the same working feature. Prefer the framework's own conventions, then official tooling, then maintained integrated tools. Compare manual steps, required corrections, tests, build output and upgrade effort. Keep the existing solution if the alternative adds work or loses behavior.
 
-| Starter and inspected revision | Best fit and evidence | Decision or next verification |
+| Starter | Phase 5 decision | Why |
 | --- | --- | --- |
-| Angular `958a9b5` | First choice for teams wanting a prescribed frontend workflow. CLI, SSR, test builder and budgets in `angular.json`. | Renamed output paths, the shared preset and app-only Compose all passed. |
-| Next.js `4999ac9` | React SSR with typed hooks in `app/lib/hooks/use-tasks.ts`. | Keep the existing hooks and generated types. The release upgrade caught the field error change at compile time. Keep the Dispatch page in the pilot so the default home stays independent of a backend. |
-| React Router `e0d2c3b` | Form and route actions. See `app/routes/api.v1.$.ts:5–11` and `app/routes.ts:3–8`. | A hydrated form reached the task action and list. Keep route modules registered explicitly. |
-| TanStack Start `b651a4f` | Typed navigation, query caching and preload in `src/router.tsx:9–30`. | The typed query and mutation passed in Chromium. Keep relative-URL API calls in the browser. |
-| Astro `465643a` | Self-contained content sites. Health output is generated at build time in `src/pages/api/health.ts`. | Keep static markup for content. The two islands provide the interactive theme and health display. The home title and icon work without JavaScript. |
-| NestJS `165b02d` | TypeScript conventions, dependency injection and Prisma. | The pilot's five-file CLI scaffold avoided the three additional DTO and entity placeholders in full CRUD. Keep the tasks module as the model for behavior. Strict typing retained the original API after explicit nullable field metadata. |
-| Django `a4a07c3` | Integrated ORM and migrations. The starter leaves Django admin disabled. | Keep Django's native deployment check in `make check`. The negative test, TLS rehearsal and custom ports passed. |
-| FastAPI `fb365cf` | Typed async APIs. Explicit model registration in `alembic/env.py:10–17`. | Keep the rate limit test on the mounted task route and the current framework support range. Both Python starters now document the frozen CI install. |
-| Gin `9da76ab` | Small Go services with explicit SQL and embedded migrations. | Verified a new baseline twice. Keep applied migrations immutable and update task-specific CI when changing domains. |
-| Spring Boot `9c6bfd8` | Integrated Java validation, persistence and operations in `pom.xml:34–79`. | The renamed jar and PostgreSQL migrations passed. Retain PostgreSQL coverage because local H2 tests disable Flyway. |
+| NestJS | Adopt Nest DTO classification and grouped errors. | Preserve [strict requests and the public 422 envelope](#nestjs-validation). |
+| Angular | Adopt stable Angular Query and its hydration support. | Remove manual prefetch while preserving keyed caching, retries and fresh health. |
+| React Router | Keep native resource loaders and actions plus optional browser Query hooks. | The [route trial](#frontend-trials) added code and delayed loading feedback under compression. |
+| Next.js | Keep the App Router, Route Handler and typed hooks. | The handler reads the upstream at runtime. Use a Server Component and Server Action when a route needs server-owned data. |
+| TanStack Start | Keep generated file routes, server handlers and browser Query hooks. | Server-side task loaders would also need a server-aware API client and per-request hydration. |
+| Astro | Keep static pages, sitemap and one React controls island. | The [built export](#static-astro-output) works without JavaScript. No task backend is required. |
+| Django | Keep the ORM, deployment check, django-redis and django-ratelimit. | The [expiry trial](#other-backend-choices) favors atomic increments. Ninja’s default throttle uses separate reads and writes. |
+| FastAPI | Keep Pydantic, Alembic and the tested SlowAPI combination. | The mounted route lost enforcement on both newer versions tested. |
+| Gin | Keep native binding, embedded SQL migrations and the existing CORS middleware. | gin-contrib/cors rejects unlisted origins with 403. The current contract omits permission headers and answers preflight with 204. |
+| Spring Boot | Keep Actuator behind the public readiness mapping and retain string serializers. | Auto-configuration alone changes the named template. Stack also needs its own readiness body and degraded 503. |
 
 ## Nine shared packages to preserve
 

@@ -2,6 +2,11 @@
 
 **Hold promotion** · These are drafts for independent review. The [quality record](STACK-QUALITY.md) separates the original candidates from the later runtime, dependency and CI changes. Confirm each branch on hosted CI before release.
 
+### Local Phase 5 follow-ups
+
+- **NestJS** · Nest now groups validation messages by field. Existing 422 responses, including nested paths and unknown-field errors, stay compatible. Review custom parameter decorators, Date and Buffer if an adopted application validates those types through this pipe.
+- **Angular** · Replace the experimental Query adapter with the stable adapter and its devtools package. Run `pnpm install --frozen-lockfile` and update any custom imports using the [migration guide](https://tanstack.com/query/latest/docs/framework/angular/guides/migrating-from-experimental). Successful task queries now transfer to the browser during hydration. Health still refreshes on the client.
+
 ### Local Phase 4 follow-ups
 
 - **Stack** · The backend contract now verifies that a rejected update leaves all seven stored fields unchanged, including when a valid change accompanies a rejected field. Consumers need the updated action revision.
