@@ -2,6 +2,11 @@
 
 **Hold promotion** · These are drafts for independent review. The [quality record](STACK-QUALITY.md) separates the original candidates from the later runtime, dependency and CI changes. Confirm each branch on hosted CI before release.
 
+### Local Phase 4 follow-ups
+
+- **Stack** · The backend contract now verifies that a rejected update leaves all seven stored fields unchanged, including when a valid change accompanies a rejected field. Consumers need the updated action revision.
+- **Astro** · The static page remains usable without JavaScript. The theme and health controls share a single island and appear after hydration. The theme preference still applies before the controls load.
+
 ### Changes shared by several review branches
 
 - **All web starters and NestJS** · Security jobs validate the frozen lockfile and audit it without installing packages or running lifecycle scripts. Regular CI still installs dependencies. Web CI now provisions Chromium after lint, types and formatting.

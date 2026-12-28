@@ -4,7 +4,48 @@
 
 The earlier release pass approved ten local candidates for the checks performed then. All ten stock production images built and passed smoke checks. All five integration pairs and all three shared consumer suites passed. All nine shared packages remain unchanged. The [subsequent image scans](#runtime-image-review) found fixable high and critical findings. The [TanStack stylesheet check](#runtime-image-review) also reproduced a production 404 on the original image. Keep the follow-ups separate from the ten originals.
 
-The coordinator owns this record. Review the work on `stack/phase-3` in each independent repository. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+The coordinator owns this record. The review branches are `stack/phase-3`. The Phase 4 follow-ups are local. The hosted links below cover the recorded main revisions. These branch changes still need candidate CI and release review. No version is tagged or deployed by this work.
+
+## Phase 4 alignment
+
+Local work starts at Stack `2b71fe0` and the [ten Phase 3 revisions](#review-branches). Only Stack and Astro need source changes. The web forms were adoption exercises in temporary copies. The five monoliths still pin the earlier conformance action at `ada888b`. Publish the reviewed Stack revision containing `8fc49b2` before updating those pins. Keep hosted verification and release approval separate.
+
+### Rejected updates and recovery
+
+The previous suite accepted a server that saved a valid priority while rejecting a blank title. The new fixture failed against the original checks and passed with the [updated contract](conformance/backend/behavior.mjs). Read the persisted task before the first PATCH and after each of five rejections, comparing all seven fields including timestamps. Two GETs avoid differences between generated and database timestamp precision. The mixed request exercises partial writes alongside the four existing invalid requests.
+
+Each independent archive ran its production application entrypoint locally against dedicated PostgreSQL 18 and Redis 8 containers. Use Gunicorn with the ASGI worker for both Python apps, the compiled Node entrypoint, the Go binary and the Spring Boot jar. Set the CI flags for documentation, CORS and trusted proxy checks. The first NestJS run omitted the docs and CORS flags and failed those checks. The corrected run and the other four passed all 19 checks each. The optional dependency outage checks were outside this run.
+
+| Application | Migrations applied twice | SIGTERM on source / restore (seconds) | Exit |
+| --- | --- | ---: | ---: |
+| NestJS | Prisma migrate deploy | 0.032 / 0.018 | SIGTERM |
+| FastAPI | Alembic upgrade head | 0.341 / 0.381 | 0 |
+| Django | Django migrate | 0.344 / 0.349 | 0 |
+| Gin | migrate up | 0.004 / 0.004 | 0 |
+| Spring Boot | Flyway migrate | 0.068 / 0.068 | 143 |
+
+For each app, create and read a known task, take a PostgreSQL custom-format dump, then create a second task. Send SIGTERM, restore into a new empty database and restart against that database. All five returned the identical first task and 404 for the later ID. Both stops for each app closed the listener and left zero database sessions within the 30-second test bound. These observations cover idle shutdown and same-version restore. They do not establish in-flight draining or compatibility with a future release.
+
+### Browser adoption
+
+At 360 pixels wide, drive the form by keyboard in Chromium. Observe loading, an empty list and an error, submit an invalid title, then correct the field. Stop the actual API before the next submit. Confirm the draft survives the proxy failure, restart the same service and retry once. Verify the task after a full reload and confirm exactly one row through the API. Each sequence returned 422, 502 and 201 in order. This exercises an outage before acceptance. A connection lost after commit would require separate duplicate protection.
+
+| Adopted frontend | API | Existing tools used |
+| --- | --- | --- |
+| Next.js | NestJS | Typed hooks and standalone server |
+| React Router | FastAPI | Typed hooks and route action |
+| Angular | Gin | Reactive forms and typed task service |
+| TanStack Start | Spring Boot | Native form and typed query and mutation hooks |
+
+With no configured API, all four returned 200 at home and 503 at the proxy. All four returned 404 for unknown pages. Angular and TanStack used controlled list failures for their query retry checks. The write failures used real service stops in all four. The Next.js rehearsal used its Webpack build and a cached Geist font after the offline Turbopack font load failed. No bundler or font settings changed in the starter.
+
+### Static Astro output
+
+With JavaScript disabled at 320 pixels, the production export rendered a theme button that could not respond and a health indicator stuck on `CHECKING`. The new Playwright test failed on that button before the fix. Keep the main content in Astro and use one React island with a shared query client for the two widgets. Preserve the inline theme initializer and wait for hydration before showing the controls. The icon-only home page now has a screen-reader heading.
+
+Astro `06cc016` passed its project check, 12 tests with 52.34% line coverage, build and both shared health checks. All six browser cases passed on dev and preview, including keyboard return from 404 without JavaScript. The local smoke suite remains separate from hosted web conformance. Preview also served CSS, health and the sitemap at the configured origin. A saved dark preference took effect with external scripts held back. Once released, the keyboard toggle changed the theme and the health check resolved. Trivy passed the filesystem and Dockerfile checks at high and critical. The pnpm audit still reported three moderate advisories.
+
+All 73 Stack tests, governance, delivery and the five-pair matrix check passed. All nine shared packages matched their recorded revisions. Independent standards and whole-goal reviews cleared the local changes. No new dependencies, CI jobs or support commitments were added. The five full integration pairs and three package consumer suites were not rerun in Phase 4. Their earlier results cover the recorded revisions. These browser rehearsals and direct API checks are separate evidence.
 
 ## Phase 3 simplification
 

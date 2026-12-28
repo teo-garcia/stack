@@ -1,6 +1,6 @@
 # Roadmap
 
-**Start here** · [Resume maintenance](docs/maintenance.md). The [family standards](STANDARDS.md) describe expected behavior. The plan maps each starter to evidence and gaps.
+**Start here** · [Resume maintenance](docs/maintenance.md). The [family standards](STANDARDS.md) describe expected behavior. The plan links each family to verification evidence.
 
 ## Release follow-ups
 
@@ -8,8 +8,9 @@
 2. **Review [dependency fixes](STACK-QUALITY.md#dependency-trials) separately.** Recheck the NestJS telemetry and React Router deployment paths on the proposed release revisions. Remove the scoped AJV override when the Vercel parser permits it. Follow compatible SVGO updates with asset checks.
 3. **Rehearse the next tagged upgrade.** When a Next.js tag includes `e69b6fa`, rerun Dispatch against the matching approved API version. Compare request IDs in headers, bodies and logs after restoring the backup.
 4. **Check Phase 3 on equivalent runners.** Measure [checkout, failure feedback and audit setup](STACK-QUALITY.md#phase-3-simplification) on the review branches. Preserve the existing gates. Continue tracking Gin checks, NestJS migration builds and Angular coverage.
+5. **Roll out [Phase 4](STACK-QUALITY.md#phase-4-alignment) after review.** Publish Stack before updating the five backend action pins. Verify the rejected-update check in each monolith’s CI. Review Astro’s static output independently.
 
-For Phase 4, verify that rejected updates leave the stored task unchanged across all five monoliths.
+**Restore Mobile** and **Restore Microservices** remain separate future goals. See the [reactivation criteria](docs/maintenance.md#inactive-families).
 
 See [Stack quality](STACK-QUALITY.md) for local verification and [release drafts](RELEASE-NOTES.md) for the independent changes.
 

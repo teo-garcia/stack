@@ -1,6 +1,6 @@
 # Keeping Stack maintainable
 
-**Phase 3 complete · Review branches · Release on hold · 28 December 2026**
+**Phase 4 complete locally · Release on hold · 28 December 2026**
 
 ## Resume here
 
@@ -10,43 +10,29 @@
 
 **Phase 3** · [Measurements and verification](../STACK-QUALITY.md#phase-3-simplification) cover checkout, setup, feedback time, runner minutes, retries and dependency fixes. Stack uses shallow starter clones on Actions. Five frontend jobs defer Chromium until static checks pass. The six Node security jobs validate frozen lockfiles without installing the dependency tree. Regular CI retains full installs and all coverage checks. The three shared consumer suites and five pairs remain required.
 
-**Next decision** · Review the `stack/phase-3` branches before merging or releasing. Start with Spring Boot’s runtime dependencies and TanStack’s stylesheet correction. Verify that downstream Node production commands need neither npm nor npx. Monitor the remaining Astro and Debian findings. Rebuild and rescan the selected revisions.
+**Phase 4** · [Local verification](../STACK-QUALITY.md#phase-4-alignment) covers five rejected-update and recovery rehearsals, four keyboard journeys through real outages and Astro without JavaScript. Stack and Astro have local `stack/phase-4` branches based on the Phase 3 review commits. The other nine starters have no Phase 4 changes.
+
+**Next decision** · Review both sets of changes before promotion. Obtain approval to publish Phase 4. Once Stack’s new action is available, update the five monolith pins and verify hosted CI. Start with Spring Boot’s runtime dependencies and TanStack’s stylesheet correction. Verify that downstream Node production commands need neither npm nor npx. Monitor the remaining Astro and Debian findings. Rebuild and rescan the selected revisions.
 
 **Waiting on** · The 30 successful hosted checks cover the original main commits. Branch pushes alone do not trigger the PR checks. Opening PRs requires approval. Use matched runner data before claiming hosted savings. The [tagged upgrade rehearsal](../ROADMAP.md) still needs a Next.js tag containing `e69b6fa` and a matching approved API.
 
-**Phase 4** · Start with the shared rejected-update check. Record the saved task, attempt an invalid update and read it back before deletion. Assert that every stored field is unchanged. Prove the test catches a server that writes on rejection, then check each monolith.
+**Next family** · **Restore Mobile** starts with Expo when a real project needs it and reactivation is approved. First assess the retired workflow references, the override inventory and the cost of fast checks versus native runs. **Restore Microservices** follows separately. Both families remain Inactive.
 
 > Resume Stack from docs/maintenance.md. Read the linked evidence, check what changed and pick up the first unfinished item. Preserve independent repositories and the nine shared packages. Update this checkpoint with the next action and remaining decisions.
 
 The coordinator replaces this checkpoint after each milestone or handoff. Finish one family at a time. Review both the engineering requirement and its maintenance cost before changing multiple repositories.
 
-## Phase 1 evidence map
-
-The [candidate record](../STACK-QUALITY.md#candidate-revisions) identifies the exact local inputs. All ten had a fresh setup, project checks, production builds and smoke checks. The [delivery check](../conformance/delivery/check.mjs) covers workflow policy. Independently renaming or removing a feature and proving a later upgrade are separate adoption exercises. Only the Next.js and NestJS pair has the full local upgrade and recovery rehearsal here.
+## Evidence by family
 
 ### Web
 
-All five have local `e2e/smoke.spec.ts` checks for home and 404 accessibility in both themes. Their CI uses the shared [browser check](../conformance/web/run.mjs), which simulates slow and failed **health** responses. The [five pair checks](../scripts/pair-check.mjs) exercise **task HTTP** calls. Neither demonstrates a keyboard user correcting a field error or retrying after an outage. Use a narrow viewport and keyboard in the existing browser walkthrough before adding another job.
+The four server-rendered starters use a removable typed task form for the [keyboard and outage exercise](../STACK-QUALITY.md#browser-adoption). Keep the default home independent of an API. The [shared browser check](../conformance/web/run.mjs) exercises health responses. The [pair checks](../scripts/pair-check.mjs) exercise task requests and correlation. Repeat the browser exercise when changing forms, data fetching or proxy behavior.
 
-| Starter | Evidence in that repository and the local release exercise | Missing demonstration |
-| --- | --- | --- |
-| Next.js | `app/lib/api/proxy.server.test.ts` checks an unset upstream. The standalone home loaded and the proxy returned 503. The Dispatch exercise covered field errors, creation, reload and restore. | Keep input during a failed submission, reconnect and retry once. |
-| Astro | Static HTML remained useful without JavaScript. The production container smoke checks headers, assets, health and 404. The custom build verified origin and sitemap. | Serve the production artifact locally with JavaScript disabled when content or rendering changes. No task API applies. |
-| React Router | `app/lib/server/proxy.test.ts` covers missing configuration. A hydrated form submitted through a route action and listed persisted data. | Rehearse field correction and retry in that form. |
-| TanStack Start | `src/lib/api/proxy.server.test.ts` covers the disconnected path. The rendered board refreshed its typed query after a browser mutation. | Check empty and failed queries and a retry without a duplicate write. |
-| Angular | `src/server.spec.ts` and `src/app/services/tasks.service.spec.ts` cover the unset API. Host checks, prerendered HTML and the Gin pair passed separately. | Demonstrate the complete hydrated form journey and recovery. A listening port alone cannot prove rendering. |
+Astro has no task API. Run its Playwright smoke suite and repeat the [no-JavaScript walkthrough](../STACK-QUALITY.md#static-astro-output) against the production export after content or rendering changes.
 
 ### Monoliths
 
-All five CI definitions use PostgreSQL and Redis with shared [schema](../conformance/backend/document.mjs) and [behavior](../conformance/backend/behavior.mjs) checks. These cover validation, pagination, correlation, dependency failure and recovery. The rejected PATCH test currently checks the error then deletes the record. Read it back before deletion to prove the original values survived. Treat this as a single shared follow-up. Exercise application rollback only for real multi-write operations.
-
-| Starter | Existing evidence | Remaining boundary |
-| --- | --- | --- |
-| NestJS | CI applies the migration image twice. `src/bootstrap.spec.ts` covers telemetry flush. The compatible restore and code rollback passed locally. | Closing the fixture does not exercise a production termination signal. |
-| FastAPI | CI uses Alembic. `tests/conftest.py` creates tables from metadata and substitutes Redis for unit tests. | Retain real migration and outage checks. Exercise bounded shutdown and restore separately. |
-| Django | `tests/test_health.py` covers TLS and liveness. The candidate enforces deployment warnings and passed two migration runs. | Check production stop and restore. Rotate copied development keys as described in the release draft. |
-| Gin | CI checks an existing row survives integration and coverage runs. `cmd/api/main.go` bounds shutdown. | Verify actual stop and restore. Fixture cleanup does not demonstrate application transaction rollback. |
-| Spring Boot | The fast H2 suite disables Flyway. PostgreSQL CI and the renamed jar rehearsal exercise real migrations. | Keep PostgreSQL evidence for schema changes. Rehearse production stop and restore. |
+All five use PostgreSQL and Redis with shared [schema](../conformance/backend/document.mjs) and [behavior](../conformance/backend/behavior.mjs) checks. [Phase 4](../STACK-QUALITY.md#rejected-updates-and-recovery) covers rejected updates, real migrations, idle shutdown and isolated restore. Keep real database checks even where unit tests use metadata, substituted dependencies or H2. Exercise transaction rollback for actual multi-write operations and in-flight draining where promised. Verify rollback against a compatible previous release separately.
 
 ### Inactive families
 
