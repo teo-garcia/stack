@@ -1,6 +1,6 @@
 # Working in Stack
 
-- The README is the catalog. Use only Active and Inactive, with Frontend and Backend for starters.
+- The README is the catalog. Use only Active and Inactive, with Frontend, Backend and Mobile for starters.
 - Work inside the relevant independent repository. Preserve local changes. Do not commit checkout directories, gitlinks or routine revision bumps.
 - Follow each starter’s own instructions. Keep all nine shared configuration packages available. Never infer a package is unused from this catalog alone.
 - Use the existing logger. Avoid raw console and print statements. Never log secrets.

@@ -4,10 +4,11 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  BACKEND_NAMES,
+  EXPO,
   FRONTENDS,
   backendDir,
   frontendDir,
+  selection,
 } from "../../scripts/checkout.mjs";
 
 const immutableActionPattern = /uses:\s+[^\s@]+@[0-9a-f]{40}(?:\s+#\s+\S+)?$/gm;
@@ -280,7 +281,7 @@ export const checkSharedWorkflows = async () => {
 };
 
 export const assertApplicationInventory = (applications) => {
-  const expected = [...FRONTENDS.map(frontendDir), ...BACKEND_NAMES.map(backendDir)];
+  const expected = selection(["--all"]);
   assert.deepEqual(
     applications.map(({ directory }) => directory).sort(),
     expected.sort(),
@@ -300,6 +301,7 @@ export const consumers = [
     release: name !== "astro",
     ...nodeAudit,
   })),
+  { name: "expo", directory: EXPO, release: false, ...nodeAudit },
   { name: "nest", directory: backendDir("nest"), release: true, ...nodeAudit },
   ...["fastapi", "django"].map((name) => ({
     name,

@@ -2,6 +2,14 @@
 
 **28 December 2026 · Hosted verification · No version tagged**
 
+## Restore Mobile
+
+[Expo #73](https://github.com/teo-garcia/expo-template-mobile/pull/73) restored SDK 55 at `8482525`. The merged tree matched reviewed commit `57649b3`. React Native styles and Expo Feather icons replaced the NativeWind and SVG tooling. Expo Doctor passed 20 checks, Jest passed 23 tests and the tooling suite passed three. The lockfile audit reported four moderate findings in glob and minimatch, with no high or critical findings. The [production image](https://github.com/teo-garcia/expo-template-mobile/actions/runs/52428645745) passed smoke and runtime scanning after upgrading Alpine packages.
+
+[Android](https://github.com/teo-garcia/expo-template-mobile/actions/runs/52428645238/job/162182478689) took 17m22s. [iOS](https://github.com/teo-garcia/expo-template-mobile/actions/runs/52428645238/job/162191506972) took 25m54s on a fresh runner after XCTest lost the simulator during device setup. Both installed builds passed six startup health states, opened a missing deep link, resumed on that screen, returned home and recovered from a 503 on the next poll. Chromium checked both themes, the icon font and the health button’s expanded state. Signed builds and physical devices remain release checks.
+
+[CI](https://github.com/teo-garcia/expo-template-mobile/actions/runs/52428645275) completed in 85 seconds on the restoration revision. [Expo #74](https://github.com/teo-garcia/expo-template-mobile/pull/74) narrows installed checks to native inputs and device tests, weekly runs and manual verification. The job definitions are unchanged. See the [mobile standard](STANDARDS.md#mobile).
+
 ## Starter promotion
 
 All 30 PR workflows passed on the reviewed candidates below. Each starter ran CI, Security Scan and Docker Build. The [verification workflow](.github/workflows/reusable-container-verification.yml) scans the smoke-tested image for fixable HIGH and CRITICAL vulnerabilities. The separate tag job rebuilds the image. Check that digest before distributing a release. The earlier [runtime findings](#runtime-image-review) refer to older builds.

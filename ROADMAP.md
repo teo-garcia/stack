@@ -9,7 +9,7 @@
 3. **Measure comparable CI runs.** Compare [checkout, feedback time and audit setup](STACK-QUALITY.md#phase-3-simplification) on equivalent runners. Preserve the existing gates. Track Gin checks, NestJS migration builds and Angular coverage.
 4. **Reproduce the Spring Boot rate limiter rollover under concurrency** before deciding on a change. Keep the other [ecosystem decisions](STACK-QUALITY.md#phase-5-ecosystem-review) until new evidence warrants a review.
 
-**Restore Mobile** and **Restore Microservices** remain separate future goals. See the [reactivation criteria](docs/maintenance.md#inactive-families).
+[Expo](STANDARDS.md#mobile) is active. Compare time to the required checks separately from installed builds. [Restore Microservices](docs/maintenance.md#inactive-families) remains a separate decision.
 
 See [Stack quality](STACK-QUALITY.md) for local verification and [release drafts](RELEASE-NOTES.md) for the independent changes.
 

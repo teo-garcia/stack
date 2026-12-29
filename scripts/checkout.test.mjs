@@ -8,20 +8,21 @@ import { pathToFileURL } from 'node:url'
 
 import { missingClones, selection } from './checkout.mjs'
 
-test('checkout selects a starter, a pair, or all ten independent repositories', () => {
+test('checkout selects a starter, a pair, or all eleven independent repositories', () => {
+  assert.deepEqual(selection(['expo']), ['expo-template-mobile'])
   assert.deepEqual(selection(['astro']), ['astro-template-fullstack'])
   assert.deepEqual(selection(['spring']), ['spring-template-monolith'])
   assert.deepEqual(selection(['next', 'nest']), ['next-template-fullstack', 'nest-template-monolith'])
   assert.deepEqual(selection(['--all']).sort(), [
     'angular-template-fullstack', 'astro-template-fullstack', 'django-template-monolith',
-    'fastapi-template-monolith', 'gin-template-monolith', 'nest-template-monolith',
+    'expo-template-mobile', 'fastapi-template-monolith', 'gin-template-monolith', 'nest-template-monolith',
     'next-template-fullstack', 'react-router-template-fullstack', 'spring-template-monolith',
     'tanstack-template-fullstack',
   ])
 })
 
 test('checkout rejects unknown names, invalid pairs and paths', () => {
-  for (const args of [[], ['--all', 'gin'], ['../next'], ['next', 'unknown'], ['nest', 'next'], ['astro', 'gin'], ['next', 'gin', 'nest']]) {
+  for (const args of [[], ['--all', 'gin'], ['../next'], ['next', 'unknown'], ['nest', 'next'], ['astro', 'gin'], ['expo', 'nest'], ['next', 'gin', 'nest']]) {
     assert.throws(() => selection(args), /Usage/)
   }
 })
