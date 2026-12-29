@@ -1,6 +1,6 @@
 # Keeping Stack maintainable
 
-**Phase 5 · Hosted verification · 28 December 2026**
+**Phase 6 · Restore Mobile**
 
 ## Resume here
 
@@ -25,7 +25,7 @@
 
 **Next decision** · Review the five hosted pairs and three shared consumer suites before tagging. Check downstream Node launch commands and the actual publication digest. No tags, publishing or deployments are authorized by PR promotion. Keep the [tagged upgrade rehearsal](../ROADMAP.md) open until a Next.js tag contains `e69b6fa` and a matching API is approved.
 
-**Next family** · **Phase 6 · Restore Mobile** starts with Expo when a real project needs it and reactivation is approved. First assess the retired workflow references, the override inventory and the cost of fast checks versus native runs. **Phase 7 · Restore Microservices** follows separately. Both families remain Inactive.
+**Phase 6** · [Expo](../STACK-QUALITY.md#restore-mobile) is the first active Mobile starter. Check native runs separately from the required PR checks. **Phase 7 · Restore Microservices** remains inactive and needs separate approval.
 
 > Resume Stack from docs/maintenance.md. Read the linked evidence, check what changed and pick up the first unfinished item. Preserve independent repositories and the nine shared packages. Update this checkpoint with the next action and remaining decisions.
 
@@ -43,9 +43,12 @@ Astro has no task API. Run its Playwright smoke suite and repeat the [no-JavaScr
 
 All five use PostgreSQL and Redis with shared [schema](../conformance/backend/document.mjs) and [behavior](../conformance/backend/behavior.mjs) checks. [Phase 4](../STACK-QUALITY.md#rejected-updates-and-recovery) covers rejected updates, real migrations, idle shutdown and isolated restore. Keep real database checks even where unit tests use metadata, substituted dependencies or H2. Exercise transaction rollback for actual multi-write operations and in-flight draining where promised. Verify rollback against a compatible previous release separately.
 
+### Mobile
+
+Run `node scripts/checkout.mjs expo` and follow the starter README. Use React Native styles and the system palette. Keep SDK upgrades grouped. Review dependency overrides with Expo Doctor, tooling tests and both native builds. Run [Native conformance](https://github.com/teo-garcia/expo-template-mobile/actions/workflows/native-conformance.yml) on the release revision. Follow the [mobile standards](../STANDARDS.md#mobile) before distribution.
+
 ### Inactive families
 
-- **Mobile** · Expo’s native workflows still require the retired catalog and its mobile runner. Container and security workflows also reference it. Review the 32 overrides at `5efbde2`, then prove deep links, permissions, network recovery, resume and upgrade on both platforms before choosing a schedule.
 - **Microservices**
   - **NestJS and FastAPI** · The archived orchestration tests both message directions with inline clients. Its broker test manually publishes a dead letter. Verify automatic exhaustion and replay against a persistent side effect with real consumers.
   - **Spring Boot** · Connection health falls short of cross-language exchange. Replace the retired security workflow reference and avoid logging the raw endpoint in `NatsConfig.java`. Test with a synthetic credential marker.
@@ -66,7 +69,7 @@ Use planning, implementation, review and verification as separate activities. Au
 
 ## Sequence and exit criteria
 
-1. **Define** · Map the expectations above to evidence for all ten active starters and record gaps for the inactive families. Review missing checks, unnecessary requirements and documentation ownership before proposing edits.
+1. **Define** · Map the expectations above to evidence for each active starter and record gaps for the inactive families. Review missing checks, unnecessary requirements and documentation ownership before proposing edits.
 2. **Stabilize** · Reconcile the [ten candidates](../RELEASE-NOTES.md) with hosted CI when PRs are approved. Follow the roadmap for the tagged upgrade, dependency fixes and comparable CI measurements. Recheck runtime image scans, Angular cold starts, Django shared configuration and the Go lint deprecation.
 3. **Simplify** · Measure setup time, time to first actionable failure, runner minutes, retries and manual dependency fixes on equivalent revisions. Keep changes that reduce effort without losing coverage, security, five integration pairs or three shared consumer suites.
 4. **Align** · Close verified gaps one repository at a time. Prove each change with a failing case and a passing check. Confirm the starter still works independently.
@@ -75,4 +78,4 @@ Use planning, implementation, review and verification as separate activities. Au
 7. **Restore Microservices** · Start with one broker and NestJS ↔ FastAPI. Add Spring after the shared tests are reliable. Keep per-service checks independent and broader interoperability runs targeted.
 8. **Sustain** · Use existing CI and update reports to identify the next intervention after time away. Remove duplicate work before introducing another tool.
 
-Mobile and Microservices stay Inactive. Restore each family only when a real project needs it, its maintenance is sustainable and reactivation is approved. Ask before support or framework changes, publishing, pushing, opening PRs, merging, deploying externally or destructive work.
+Microservices stay Inactive. Restore this family only when a real project needs it, its maintenance is sustainable and reactivation is approved. Ask before support or framework changes, publishing, pushing, opening PRs, merging, deploying externally or destructive work.

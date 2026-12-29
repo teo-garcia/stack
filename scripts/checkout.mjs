@@ -8,13 +8,15 @@ import { fileURLToPath } from 'node:url'
 export const FRONTENDS = ['angular', 'astro', 'next', 'react-router', 'tanstack']
 export const SERVER_FRONTENDS = FRONTENDS.filter((name) => name !== 'astro')
 export const BACKEND_NAMES = ['nest', 'fastapi', 'django', 'gin', 'spring']
+export const EXPO = 'expo-template-mobile'
 export const frontendDir = (name) => `${name}-template-fullstack`
 export const backendDir = (name) => `${name}-template-monolith`
 
 export function selection(args) {
   const [first, second] = args
   if (args.length === 1) {
-    if (first === '--all') return [...FRONTENDS.map(frontendDir), ...BACKEND_NAMES.map(backendDir)]
+    if (first === '--all') return [...FRONTENDS.map(frontendDir), ...BACKEND_NAMES.map(backendDir), EXPO]
+    if (first === 'expo') return [EXPO]
     if (FRONTENDS.includes(first)) return [frontendDir(first)]
     if (BACKEND_NAMES.includes(first)) return [backendDir(first)]
   }
@@ -23,7 +25,8 @@ export function selection(args) {
   }
   throw new Error(`Usage: node scripts/checkout.mjs <starter> | <frontend> <backend> | --all
   frontend  ${FRONTENDS.join(', ')} (astro is standalone)
-  backend   ${BACKEND_NAMES.join(', ')}`)
+  backend   ${BACKEND_NAMES.join(', ')}
+  mobile    expo (standalone)`)
 }
 
 export function missingClones(args, root) {

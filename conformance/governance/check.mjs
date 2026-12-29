@@ -12,7 +12,7 @@ export const shared = [
 export const active = [...selection(['--all']), ...shared]
 
 const inactive = [
-  'adonis-template-monolith', 'expo-template-mobile', 'laravel-go-template-monolith',
+  'adonis-template-monolith', 'laravel-go-template-monolith',
   'nest-template-microservice', 'fastapi-template-microservice', 'spring-template-microservice',
   'microservices-template-stack', 'observability-template-stack', 'terraform-template-baseline',
   'helm-template-baseline', 'python-core', 'react-native-shared', 'react-shared', 'ts-core',

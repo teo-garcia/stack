@@ -37,11 +37,16 @@ Prefer the framework’s integrated tools before adding dependencies. Recommend 
 - Verify migrations on an empty PostgreSQL database and repeat the apply for schema or release changes. The second pass should find nothing pending. Exercise dependency loss, readiness and recovery separately from shutdown. Verify a bounded stop and resource cleanup when changing lifecycle behavior. Test in-flight draining where promised.
 - For a recovery rehearsal, restore into a separate database, compare known data through the application and verify the previous release against a compatible schema. Document incompatible upgrades separately. A no-op migration rerun does not prove restore or rollback.
 
+### Mobile
+
+- Run Expo’s dependency checks, lint, types, coverage, security, web export and both native bundles on every PR. Keep SDK-coupled dependencies together. Never put secrets in public configuration.
+- Install both Android and iOS builds when native inputs or device tests change, weekly and on the exact release revision. Shared screens and styles use the fast PR checks. Dispatch the native workflow on the PR branch when editing build or test steps. Verify cold deep links, navigation, accessible controls, background and resume, and recovery after an outage. Check transport restrictions in the generated projects. Exports alone cannot prove these behaviors.
+- When adding permissions or persistent data, test denial and upgrades retaining local state. Before distribution, verify the actual signed builds on devices.
+
 ### Inactive families
 
 These are proposed reactivation criteria. They create no scheduled work or support commitments.
 
-- **Mobile** · Exercise deep links from cold start, navigation, accessible controls, background and resume, network recovery, permission denial where applicable and upgrades retaining local state. Distinguish exported bundles from installed Android and iOS builds. Use both platforms for release evidence.
 - **Microservices** · Demonstrate independent startup, deployment and data ownership. Trace a versioned event between languages on a real broker. Interrupt processing, redeliver a duplicate, exhaust retries and replay the failed message. Read persistent state to prove one intended effect. Broker connectivity alone proves only connectivity.
 
 ## Verification
@@ -55,7 +60,7 @@ A starter change goes through its own repository. It needs no Stack PR. Stack us
 | Weekly or manual CI | All active integrations |
 | Push to main | Repeat the lightweight catalog tests |
 
-Run `node --test scripts/*.test.mjs conformance/{governance/workflows,delivery/check,backend/run}.test.mjs` with Node 24 and a shell that supports brace expansion. Run `node conformance/delivery/check.mjs` after cloning the ten starters. The delivery checks verify the read-only build, shared security policy and tag-only release boundaries.
+Run `node --test scripts/*.test.mjs conformance/{governance/workflows,delivery/check,backend/run}.test.mjs` with Node 24 and a shell that supports brace expansion. Run `node conformance/delivery/check.mjs` after cloning all eleven starters. The delivery checks verify the read-only build, shared security policy and tag-only release boundaries.
 
 The tested combinations are Next.js with NestJS and Django, React Router with FastAPI, TanStack Start with Spring Boot, and Angular with Gin. Use `node scripts/pair-check.mjs next nest` after installing the pair. This checks creation and listing through the frontend, a direct read, request correlation and a rejected request. It writes test data and stops the local services.
 
